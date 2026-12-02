@@ -11,7 +11,8 @@ const EN = {
   'Sprache': 'Language',
   // links
   'Version': 'Version', 'neueste folgen': 'follow newest', 'Vergleich': 'Compare', 'aus': 'off', 'Vergleichsart': 'Kind of comparison',
-  'nebeneinander': 'side by side', 'überlagert': 'overlaid', 'Teile': 'Parts',
+  'nebeneinander': 'side by side', 'überlagert': 'overlaid', 'Teile': 'Parts', 'Druckteile': 'Printed parts', 'Attrappen': 'Dummies', 'alle': 'all',
+  'Umschalt-Klick: alle dazwischen · Alt-Klick: nur dieses Teil': 'Shift-click: all in between · Alt-click: only this part',
   'Klick: zeigen.  Alt-Klick: als Vergleich (B)': 'Click: show.  Alt-click: as comparison (B)', 'gerade': 'just now',
   // Bühne
   'Werkzeuge – auch Rechtsklick auf die Bühne': 'Tools – also right-click on the stage', 'Werkzeug': 'Tool',

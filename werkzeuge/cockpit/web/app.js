@@ -640,11 +640,28 @@ function zeigeVersionen() {
   sel.value = alt;
 }
 
+const ATTRAPPE = /attrappe/i;
+let teilAnker = null;      // zuletzt geklicktes Teil, Anfang eines Bereichs mit Umschalt
 function zeigeTeile() {
   const v = version(S.A) || version(S.B); const el = $('#teile'); el.innerHTML = '';
   if (!v) return;
   const namen = [...new Set([...(version(S.A)?.dateien || []), ...(version(S.B)?.dateien || [])].map(d => d.name))];
-  namen.forEach((n, i) => {
+  // Attrappen (Fremdteile zur Anschauung, „attrappe“ im Dateinamen) stehen in einer eigenen Gruppe.
+  const gruppen = [['Druckteile', namen.filter(n => !ATTRAPPE.test(n))], ['Attrappen', namen.filter(n => ATTRAPPE.test(n))]].filter(g => g[1].length);
+  const folge = gruppen.flatMap(g => g[1]);
+  const fertig = () => { merkeTeile(); wendeAn(); zeigeTeile(); };
+  el.title = 'Umschalt-Klick: alle dazwischen · Alt-Klick: nur dieses Teil';
+  for (const [titel, liste] of gruppen) {
+    if (namen.length > 1) {
+      const an = liste.filter(n => S.teile.has(n)).length;
+      const k = document.createElement('label'); k.className = 'gruppe';
+      k.innerHTML = '<input type="checkbox"><span></span><span class="anz"></span>';
+      k.children[0].checked = an === liste.length; k.children[0].indeterminate = an > 0 && an < liste.length;
+      k.children[1].textContent = gruppen.length > 1 ? titel : 'alle'; k.children[2].textContent = `${an}/${liste.length}`;
+      k.onclick = e => { e.preventDefault(); for (const n of liste) an === liste.length ? S.teile.delete(n) : S.teile.add(n); teilAnker = null; fertig(); };
+      el.appendChild(k);
+    }
+  liste.forEach(n => {
     const rang = v.dateien.map((d, j) => j).sort((x, y) => v.dateien[y].groesse - v.dateien[x].groesse);
     const idx = Math.max(rang.indexOf(v.dateien.findIndex(d => d.name === n)), 0) % FARBEN.length;
     const l = document.createElement('label');
@@ -653,9 +670,21 @@ function zeigeTeile() {
     fb.style.background = w ? (w.farbe2 ? `linear-gradient(135deg, ${w.farbe} 50%, ${w.farbe2} 50%)` : w.farbe) : '#' + FARBEN[idx].toString(16).padStart(6, '0');
     fb.classList.toggle('gewaehlt', !!w);
     fb.onclick = e => { e.preventDefault(); e.stopPropagation(); farbWahl(n, fb); };
-    l.querySelector('input').onchange = e => { e.target.checked ? S.teile.add(n) : S.teile.delete(n); merkeTeile(); wendeAn(); };
+    l.onclick = e => {
+      e.preventDefault();
+      const i = folge.indexOf(n), j = folge.indexOf(teilAnker);
+      if (e.altKey) {                                    // nur dieses Teil; noch einmal: wieder alle
+        const allein = S.teile.size === 1 && S.teile.has(n);
+        S.teile = new Set(allein ? folge : [n]);
+      } else if (e.shiftKey && j >= 0 && j !== i) {      // Bereich: alle dazwischen wie das zuletzt geklickte
+        const an = S.teile.has(teilAnker);
+        for (const m of folge.slice(Math.min(i, j), Math.max(i, j) + 1)) an ? S.teile.add(m) : S.teile.delete(m);
+      } else S.teile.has(n) ? S.teile.delete(n) : S.teile.add(n);
+      teilAnker = n; fertig();
+    };
     el.appendChild(l);
   });
+  }
 }
 
 function zeigeInfo() {

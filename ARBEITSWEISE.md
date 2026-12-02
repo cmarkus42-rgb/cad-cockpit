@@ -21,6 +21,10 @@ einstellungen.toml      eigene Einstellungen (von git ausgenommen), Vorlage: ein
 
 `projekte/` ist von git ausgenommen; nur das Beispiel gehört zum Repository.
 
+Fremdteile, die nur zur Anschauung dabei sind, heißen Attrappen: `attrappe` im Dateinamen (`pi-attrappe.stl`). Das
+Cockpit führt sie in einer eigenen Gruppe und zählt sie beim Druck nicht mit. In der Teileliste schaltet das Kästchen
+einer Gruppe alle ihre Teile, Umschalt-Klick setzt alle dazwischen, Alt-Klick zeigt nur dieses Teil.
+
 ## Einrichten
 
 1. [uv](https://docs.astral.sh/uv/) installieren. Alle Aufrufe laufen mit `uv run …`; die Umgebung (Python 3.12, cadquery,

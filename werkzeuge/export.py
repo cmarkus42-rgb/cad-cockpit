@@ -43,6 +43,9 @@ projekte/*
 !projekte/beispiel-kabelhalter/
 projekte/beispiel-kabelhalter/cockpit/*
 !projekte/beispiel-kabelhalter/cockpit/messen/
+projekte/beispiel-kabelhalter/ausgabe/*
+!projekte/beispiel-kabelhalter/ausgabe/v1/
+!projekte/beispiel-kabelhalter/ausgabe/v2/
 
 # Laufzeitstand der Dienste
 werkzeuge/cockpit/cache/

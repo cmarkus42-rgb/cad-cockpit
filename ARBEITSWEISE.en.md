@@ -22,6 +22,10 @@ einstellungen.toml      your settings (git-ignored), template: einstellungen.vor
 
 `projekte/` is git-ignored; only the example belongs to the repository.
 
+Third-party parts shown only for reference are dummies: put `attrappe` into the file name (`pi-attrappe.stl`). The
+cockpit lists them in their own group and leaves them out of the print totals. In the parts list a group's box
+switches all of its parts, shift-click sets everything in between, alt-click shows only that part.
+
 ## Setup
 
 1. Install [uv](https://docs.astral.sh/uv/). Everything runs with `uv run …`; uv creates the environment (Python 3.12,

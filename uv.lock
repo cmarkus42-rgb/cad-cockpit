@@ -996,11 +996,11 @@ wheels = [
 
 [[package]]
 name = "trame-common"
-version = "1.3.0"
+version = "1.3.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/51/d1/3b8532158a7d1d6a81fc31f2ca0e3736fdeb78c428c0be55be72f3ba43cc/trame_common-1.3.0.tar.gz", hash = "sha256:32d2c60ef6b3d063c08c9876bff094b10619889b59e1a846850e664259aedeb9", size = 31254, upload-time = "2026-11-16T18:23:30.394Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4c/fb/3e55c039199428cabae155e510e17dc885d4f51c9673eae7500598a3e42a/trame_common-1.3.1.tar.gz", hash = "sha256:0059058414c870fee596ab5511746290c133fa13df2d6edead64c8e8124f7cb6", size = 31107, upload-time = "2026-12-02T16:16:20.014Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6d/02/e203a24b4ab87ae6ea1feb248894feba6233f578f8150ba9f0cb395cb753/trame_common-1.3.0-py3-none-any.whl", hash = "sha256:28ce1a1ed41e078a9c55523e6f355e82fd72f1402db1c7a8e127301f351936f8", size = 36590, upload-time = "2026-11-16T18:23:29.247Z" },
+    { url = "https://files.pythonhosted.org/packages/b8/eb/0773c5aa4e35be3c4a7cc003809115bc147eeb952ca986bdaeeee6a8dda3/trame_common-1.3.1-py3-none-any.whl", hash = "sha256:a7fd1e9907e8ead7871df9c5c109e223d0b80e180e965bb87e19e5955a3b93e0", size = 36417, upload-time = "2026-12-02T16:16:19.001Z" },
 ]
 
 [[package]]
