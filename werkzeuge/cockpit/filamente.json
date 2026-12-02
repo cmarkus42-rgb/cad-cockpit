@@ -1,0 +1,35 @@
+{
+  "_hinweis": "Eigene Filamente: Bestand, Gemerktes, selbst Angelegtes. Das Cockpit schreibt hier hinein; `basis` blendet den gleichen Eintrag der Bibliothek aus.",
+  "oberflaechen": {
+    "glanz": {
+      "label": "glänzend",
+      "roughness": 0.42,
+      "clearcoat": 0.3
+    },
+    "matt": {
+      "label": "matt",
+      "roughness": 0.88,
+      "sheen": 0.15
+    },
+    "seide": {
+      "label": "Seide",
+      "roughness": 0.28,
+      "metalness": 0.25,
+      "clearcoat": 0.4,
+      "sheen": 0.8
+    },
+    "cf": {
+      "label": "Carbon (CF)",
+      "roughness": 0.75,
+      "sheen": 0.3
+    },
+    "transparent": {
+      "label": "transparent",
+      "roughness": 0.15,
+      "clearcoat": 0.6,
+      "transmission": 0.85,
+      "thickness": 2
+    }
+  },
+  "filamente": []
+}

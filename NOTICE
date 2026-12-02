@@ -1,0 +1,36 @@
+CAD-Cockpit
+Copyright (c) 2026 Christian Markus and CAD-Cockpit contributors
+
+This software is distributed under the MIT License. See LICENSE for details.
+
+Third-party software and data shipped in this repository
+
+- three.js r170, in werkzeuge/cockpit/web/vendor/ (three.module.js, addons/)
+  MIT, Copyright (c) 2010-2024 three.js authors. Text: werkzeuge/lizenzen/three.js-MIT.txt
+- three-mesh-bvh, in werkzeuge/cockpit/web/vendor/three-mesh-bvh.module.js
+  MIT, Copyright (c) 2018 Garrett Johnson. Text: werkzeuge/lizenzen/three-mesh-bvh-MIT.txt
+- marked 12.0.2, in werkzeuge/cockpit/web/vendor/marked.esm.js
+  MIT, Copyright (c) 2018+ MarkedJS, Copyright (c) 2011-2018 Christopher Jeffrey.
+  Text: werkzeuge/lizenzen/marked-MIT.txt
+- SpoolmanDB (filament data), in werkzeuge/cockpit/bibliothek/spoolmandb.json,
+  converted by werkzeuge/cockpit/bibliothek_holen.py
+  MIT, Copyright (c) 2024 Donkie. Text: werkzeuge/lizenzen/SpoolmanDB-MIT.txt
+  The colour codes come from the community and are not verified.
+- Support Fins 0.7.1082, in werkzeuge/extern/support-fins/support-fins.mjs
+  (the bundle as released at github.com/gittrahan/support-fins)
+  MIT, Copyright (c) 2026 gittrahan. Text: werkzeuge/lizenzen/support-fins-MIT.txt
+
+Design system and fonts
+
+- NeonCipher (tokens, style bundle, icons, logo), in werkzeuge/cockpit/web/nc/
+  Copyright (c) 2026 Christian Markus, distributed here under the MIT License.
+- Chakra Petch, IBM Plex Sans and JetBrains Mono, in werkzeuge/cockpit/web/nc/fonts/
+  SIL Open Font License 1.1. Texts: werkzeuge/cockpit/web/nc/licenses/
+
+Not shipped, but used at run time
+
+- The Python packages named in pyproject.toml (cadquery, trimesh, manifold3d and others),
+  installed by uv under their own licenses.
+- A slicer (QIDI Studio or OrcaSlicer, AGPL-3.0) is called as a separate program and is
+  not part of this repository. Its printer and filament profiles are read from its own
+  installation.

@@ -1,0 +1,193 @@
+/* NeonCipher — generated from tokens.json */
+:root, [data-theme="night"] {
+  --ground: #2b2a45;
+  --surface: #32314f;
+  --surface-raised: #3a3859;
+  --surface-overlay: #444268;
+  --track: var(--well);
+  --well: #1f1e35;
+  --line: #55527d;
+  --line-strong: #a09bd0;
+  --edge-hi: #7672a8;
+  --edge-lo: #17162b;
+  --shine: rgba(255, 255, 255, 0.3);
+  --shade: rgba(13, 12, 26, 0.5);
+  --ink: #eeecfa;
+  --ink-muted: #c9c6e6;
+  --ink-faint: #b7b3dc;
+  --cyan: #22e6ff;
+  --cyan-ink: var(--cyan);
+  --cyan-wash: #1d5362;
+  --cyan-glow: rgba(34, 230, 255, 0.45);
+  --magenta: #ff2bd6;
+  --magenta-ink: #ff9aec;
+  --magenta-wash: #5a2350;
+  --magenta-glow: rgba(255, 43, 214, 0.45);
+  --success-wash: #3a4d22;
+  --warning-wash: #594419;
+  --danger-wash: #5c2033;
+  --violet-wash: #3f2f6b;
+  --violet: #a47bff;
+  --violet-ink: #cbb8ff;
+  --success: #d6ff66;
+  --success-ink: var(--success);
+  --warning: #ffc233;
+  --warning-ink: var(--warning);
+  --danger: #ff3a57;
+  --danger-ink: #ffa3b1;
+  --on-neon: #14121f;
+  --focus: var(--cyan);
+  --scrim: rgba(18, 17, 34, 0.72);
+  --cyan-deep: #0b8296;
+  --magenta-deep: #a3117f;
+  --danger-deep: #a81630;
+  --misprint: var(--magenta);
+  --signal: 0 0 0 1px #22e6ff, 0 0 18px rgba(34, 230, 255, 0.45);
+  --signal-accent: 0 0 0 1px #ff2bd6, 0 0 18px rgba(255, 43, 214, 0.45);
+  --lift: 0 4px 0 rgba(13, 12, 26, 0.5), 0 14px 20px rgba(13, 12, 26, 0.5);
+  --sunk: inset 0 2px 5px rgba(13, 12, 26, 0.7);
+}
+[data-theme="day"] {
+  --ground: #e9e7df;
+  --surface: #f3f2ec;
+  --surface-raised: #ffffff;
+  --surface-overlay: #d9d6ca;
+  --track: var(--ink);
+  --well: #ffffff;
+  --line: #b5b2a4;
+  --line-strong: var(--ink);
+  --edge-hi: var(--ink);
+  --edge-lo: var(--ink);
+  --shine: rgba(255, 255, 255, 0.4);
+  --shade: rgba(20, 18, 31, 0.25);
+  --ink: #14121f;
+  --ink-muted: #474459;
+  --ink-faint: #5d5a70;
+  --cyan: #22e6ff;
+  --cyan-ink: #005a6b;
+  --cyan-wash: #b5f3fb;
+  --cyan-glow: rgba(34, 230, 255, 0.45);
+  --magenta: #ff2bd6;
+  --magenta-ink: #a1007f;
+  --magenta-wash: #ffc9f3;
+  --magenta-glow: rgba(255, 43, 214, 0.45);
+  --success-wash: #f1ffcb;
+  --warning-wash: #ffeaba;
+  --danger-wash: #ffbcc6;
+  --violet-wash: #e0d2ff;
+  --violet: #a47bff;
+  --violet-ink: #5127c7;
+  --success: #d6ff66;
+  --success-ink: var(--ink);
+  --warning: #ffc233;
+  --warning-ink: var(--ink);
+  --danger: #ff3a57;
+  --danger-ink: #b00726;
+  --on-neon: #14121f;
+  --focus: var(--ink);
+  --scrim: rgba(20, 18, 31, 0.56);
+  --cyan-deep: #0b8296;
+  --magenta-deep: #a3117f;
+  --danger-deep: #a81630;
+  --misprint: var(--cyan);
+  --signal: 4px 4px 0 #14121f;
+  --signal-accent: 4px 4px 0 #ff2bd6;
+  --lift: 6px 6px 0 #14121f;
+  --sunk: inset 2px 2px 0 rgba(20, 18, 31, 0.16);
+}
+[data-theme="dusk"] {
+  --ground: #2a3639;
+  --surface: #303d41;
+  --surface-raised: #374549;
+  --surface-overlay: #415156;
+  --track: var(--well);
+  --well: #1e282a;
+  --line: #4f6064;
+  --line-strong: #98aeb1;
+  --edge-hi: #6c8286;
+  --edge-lo: #141c1e;
+  --shine: rgba(255, 255, 255, 0.24);
+  --shade: rgba(10, 16, 18, 0.5);
+  --ink: #e6eeeb;
+  --ink-muted: #bfcdca;
+  --ink-faint: #b6c6c3;
+  --cyan: #22e6ff;
+  --cyan-ink: var(--cyan);
+  --cyan-wash: #1f4f56;
+  --cyan-glow: rgba(34, 230, 255, 0.45);
+  --magenta: #ff2bd6;
+  --magenta-ink: #ff9aec;
+  --magenta-wash: #4f2b47;
+  --magenta-glow: rgba(255, 43, 214, 0.45);
+  --success-wash: #3b4a2a;
+  --warning-wash: #4f4426;
+  --danger-wash: #4f2c35;
+  --violet-wash: #3d3a5a;
+  --violet: #a47bff;
+  --violet-ink: #cbb8ff;
+  --success: #d6ff66;
+  --success-ink: var(--success);
+  --warning: #ffc233;
+  --warning-ink: var(--warning);
+  --danger: #ff3a57;
+  --danger-ink: #ffa3b1;
+  --on-neon: #14121f;
+  --focus: var(--cyan);
+  --scrim: rgba(14, 20, 22, 0.72);
+  --cyan-deep: #0b8296;
+  --magenta-deep: #a3117f;
+  --danger-deep: #a81630;
+  --misprint: var(--magenta);
+  --signal: 0 0 0 1px #22e6ff, 0 0 18px rgba(34, 230, 255, 0.45);
+  --signal-accent: 0 0 0 1px #ff2bd6, 0 0 18px rgba(255, 43, 214, 0.45);
+  --lift: 0 4px 0 rgba(10, 16, 18, 0.5), 0 14px 20px rgba(10, 16, 18, 0.5);
+  --sunk: inset 0 2px 5px rgba(10, 16, 18, 0.7);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-pill: 999px;
+  --cut-sm: 6px;
+  --cut-md: 10px;
+  --cut-lg: 16px;
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --stroke-md: 2px;
+  --stroke-lg: 3px;
+  --stroke-xl: 6px;
+  --depth: 4px;
+  --font-display: "Chakra Petch", "IBM Plex Sans", system-ui, sans-serif;
+  --font-text: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+.display { font-family: var(--font-display); font-size: 48px; line-height: 52px; font-weight: 700; letter-spacing: -0.01em; }
+.h1 { font-family: var(--font-display); font-size: 32px; line-height: 38px; font-weight: 700; }
+.h2 { font-family: var(--font-display); font-size: 24px; line-height: 30px; font-weight: 700; }
+.h3 { font-family: var(--font-display); font-size: 18px; line-height: 24px; font-weight: 700; }
+.action { font-family: var(--font-display); font-size: 15px; line-height: 20px; font-weight: 700; letter-spacing: 0.06em; }
+.status { font-family: var(--font-display); font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: 0.08em; }
+.body-lg { font-family: var(--font-text); font-size: 17px; line-height: 26px; font-weight: 400; }
+.body { font-family: var(--font-text); font-size: 16px; line-height: 24px; font-weight: 400; }
+.body-sm { font-family: var(--font-text); font-size: 14px; line-height: 20px; font-weight: 400; }
+.label { font-family: var(--font-text); font-size: 14px; line-height: 18px; font-weight: 600; letter-spacing: 0.02em; }
+.data { font-family: var(--font-mono); font-size: 14px; line-height: 20px; font-weight: 600; }
+.overline { font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; }
+.code { font-family: var(--font-mono); font-size: 14px; line-height: 22px; font-weight: 400; }
+@font-face { font-family: "Chakra Petch"; src: url("fonts/ChakraPetch-Medium.ttf") format("truetype"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Chakra Petch"; src: url("fonts/ChakraPetch-SemiBold.ttf") format("truetype"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Chakra Petch"; src: url("fonts/ChakraPetch-Bold.ttf") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("fonts/IBMPlexSans-Variable.ttf") format("truetype"); font-weight: 100 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono-Variable.ttf") format("truetype"); font-weight: 100 800; font-style: normal; font-display: swap; }

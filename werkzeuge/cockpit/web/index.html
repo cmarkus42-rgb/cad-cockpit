@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="de" data-theme="dusk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAD-Cockpit</title>
+<script>try { const t = new URLSearchParams(location.search).get('thema') || JSON.parse(localStorage.getItem('thema')); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+<link rel="stylesheet" href="nc/tokens.css">
+<link rel="stylesheet" href="nc/bundle.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three.module.js",
+  "three/addons/": "./vendor/addons/",
+  "marked": "./vendor/marked.esm.js"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+  <header id="kopf" class="nc-topbar">
+    <span class="marke"><svg class="nc-logo" role="img" aria-label="Cipher" xmlns="http://www.w3.org/2000/svg" viewBox="30 30 452 452" fill="currentColor"><path fill-rule="evenodd" d="M307.87 474.01C303.66 473.41 298.90 470.96 295.75 467.77C292.99 464.97 290.66 460.91 289.59 457.03C288.72 453.85 288.74 448.85 289.65 445.37C290.46 442.22 291.58 439.94 293.63 437.20C295.66 434.50 298.16 432.39 301.29 430.76C302.61 430.06 303.77 429.32 303.85 429.10C303.93 428.89 304.00 400.88 304.00 366.87C304.00 315.69 303.94 304.98 303.67 304.70C303.40 304.43 301.03 304.38 291.14 304.43C284.44 304.47 278.85 304.56 278.73 304.64C278.59 304.72 278.50 320.60 278.50 343.28C278.50 376.31 278.45 381.87 278.14 382.47C277.80 383.14 266.33 394.26 257.50 402.49C250.88 408.67 247.00 412.58 247.00 413.08C247.00 413.33 247.25 414.46 247.55 415.58C248.35 418.58 248.34 424.33 247.54 427.00C246.79 429.46 246.00 431.47 245.45 432.29C245.20 432.65 245.00 433.03 245.00 433.12C245.00 433.57 242.00 437.19 240.58 438.45C238.99 439.86 235.86 441.99 235.38 442.00C235.24 442.00 234.80 442.17 234.40 442.38C234.00 442.59 232.60 443.04 231.29 443.38C224.88 445.05 216.82 443.49 211.75 439.61C207.87 436.65 204.98 432.11 203.60 426.81C203.07 424.80 202.97 423.84 202.98 421.25C202.99 419.53 203.11 417.73 203.24 417.25C203.37 416.77 203.64 415.76 203.84 415.00C205.05 410.36 209.09 404.70 212.69 402.62L213.50 402.14L214.47 403.09C215.63 404.22 216.54 404.26 217.34 403.19C217.82 402.53 217.83 402.47 217.43 401.63C217.20 401.15 217.07 400.60 217.15 400.41C217.34 399.91 218.83 399.31 220.95 398.88C224.18 398.21 226.01 398.15 228.66 398.61C231.18 399.05 234.91 400.16 235.15 400.54C235.46 401.05 236.48 400.68 237.53 399.69C238.60 398.67 239.79 397.60 244.98 393.01C246.30 391.84 248.78 389.59 250.50 388.00C252.22 386.41 255.62 383.33 258.06 381.16C260.50 378.98 262.57 377.09 262.65 376.96C262.74 376.82 262.79 360.60 262.77 340.92C262.73 311.22 262.67 305.07 262.39 304.78C262.11 304.50 259.28 304.45 246.21 304.48C229.27 304.52 228.95 304.50 225.16 303.22C221.17 301.88 217.09 298.95 214.28 295.42C211.73 292.21 210.04 288.36 209.27 284.00C209.12 283.14 209.00 262.61 208.96 229.62L208.89 176.62L209.59 174.00C210.98 168.77 213.60 164.73 217.80 161.35C220.44 159.22 222.78 158.10 227.75 156.59C229.95 155.93 238.76 155.81 301.07 155.61C348.67 155.45 358.55 155.36 358.79 155.08C358.99 154.84 359.02 149.24 358.91 134.56C358.83 123.46 358.72 113.98 358.67 113.50C358.37 110.77 357.70 106.29 357.51 105.75C357.38 105.41 357.21 104.73 357.12 104.25C356.95 103.35 355.90 100.02 355.50 99.12C355.38 98.85 354.94 97.84 354.53 96.88C353.88 95.36 353.35 94.30 352.15 92.12C352.00 91.85 351.43 90.95 350.88 90.12C346.33 83.27 340.45 77.75 333.75 74.05C332.42 73.31 329.76 72.00 329.60 72.00C329.52 72.00 329.10 71.83 328.66 71.63C327.56 71.11 325.13 70.29 323.50 69.88C322.74 69.69 321.68 69.42 321.12 69.28C319.08 68.75 314.52 68.20 311.07 68.06C304.21 67.80 296.88 69.47 289.86 72.88C283.54 75.96 278.55 79.94 274.03 85.54C269.37 91.30 266.40 97.20 264.63 104.25C263.35 109.33 263.19 111.12 263.07 122.40C263.01 128.32 262.87 133.31 262.77 133.47C262.63 133.70 259.04 133.77 247.87 133.76C234.61 133.74 233.11 133.70 232.70 133.33C232.28 132.95 232.25 132.29 232.25 123.97C232.25 115.36 232.62 108.44 233.26 105.12C233.39 104.44 233.62 103.20 233.77 102.38C234.18 100.01 235.00 96.51 235.52 94.86C235.78 94.02 236.00 93.17 236.00 92.96C236.00 92.57 237.95 87.12 238.70 85.41C245.14 70.73 257.67 56.96 272.25 48.57C275.20 46.87 278.31 45.28 279.25 44.98C279.59 44.87 280.72 44.43 281.75 44.00C286.15 42.16 291.65 40.65 298.12 39.52C303.44 38.59 311.08 38.33 317.72 38.85C320.52 39.07 322.90 39.31 323.01 39.38C323.13 39.45 324.44 39.73 325.92 40.01C327.41 40.28 329.47 40.74 330.50 41.02C331.53 41.31 333.12 41.75 334.04 41.99C334.95 42.24 335.84 42.52 336.00 42.63C336.17 42.73 336.66 42.91 337.09 43.02C341.52 44.15 350.54 48.90 357.00 53.50C362.93 57.73 371.33 66.18 374.54 71.12C377.13 75.14 378.04 76.58 378.90 78.00C380.03 79.90 382.40 84.86 383.36 87.38C383.73 88.34 384.19 89.52 384.39 90.00C384.58 90.48 385.03 91.83 385.38 93.00C385.73 94.17 386.17 95.63 386.36 96.25C386.55 96.87 386.78 97.77 386.87 98.25C386.97 98.73 387.25 100.08 387.51 101.25C388.45 105.51 388.81 108.74 389.00 114.38C389.18 119.93 389.14 123.29 388.88 124.42C388.80 124.77 388.49 125.02 388.00 125.12C387.04 125.33 387.04 125.88 387.98 126.21C388.60 126.42 388.74 126.63 388.87 127.54C388.96 128.14 389.05 134.61 389.08 141.93C389.11 151.41 389.21 155.31 389.41 155.51C389.56 155.66 390.52 155.89 391.53 156.02C395.48 156.51 397.86 157.21 401.50 158.96C407.10 161.66 411.56 167.58 413.32 174.62L413.88 176.88L413.88 230.12C413.88 281.13 413.86 283.45 413.41 285.25C411.55 292.77 406.91 298.76 400.49 301.92C395.50 304.38 394.46 304.49 376.99 304.50C366.14 304.50 362.53 304.57 362.30 304.80C362.07 305.03 362.00 311.33 362.00 331.65L362.00 358.21L363.69 359.62C364.62 360.40 367.46 362.67 370.00 364.67C376.08 369.45 381.37 373.62 391.25 381.44C400.91 389.09 403.04 390.72 404.40 391.50L405.43 392.10L406.80 391.18C408.41 390.12 409.82 389.53 412.75 388.72C415.69 387.90 420.59 387.89 423.85 388.71C428.32 389.82 433.21 392.88 435.80 396.18C439.99 401.51 441.85 409.08 440.52 415.36C439.06 422.25 435.35 427.48 429.51 430.86C423.68 434.23 416.77 434.81 410.25 432.45C406.38 431.06 403.81 429.42 401.22 426.71C399.45 424.84 397.00 421.23 397.00 420.47C397.00 420.28 396.82 419.79 396.60 419.38C395.66 417.57 394.93 410.77 395.46 408.66C396.06 406.28 396.04 405.62 395.35 404.87C394.67 404.14 389.42 399.81 383.91 395.43C370.98 385.16 362.73 378.59 360.38 376.69C358.86 375.47 355.67 372.93 353.28 371.06C350.89 369.19 348.32 367.09 347.55 366.39L346.17 365.13L346.32 347.75C346.45 331.54 346.49 330.36 346.90 330.12C347.14 329.99 347.73 329.53 348.20 329.11C349.30 328.14 349.15 327.40 347.73 326.84C347.19 326.62 346.72 326.43 346.69 326.41C346.66 326.39 346.58 321.43 346.51 315.38L346.38 304.38L333.29 304.38C326.09 304.38 320.09 304.44 319.95 304.53C319.69 304.69 319.65 429.13 319.91 429.55C319.98 429.67 320.79 430.12 321.71 430.55C328.25 433.60 332.74 439.30 334.28 446.50C334.71 448.54 334.73 453.81 334.30 456.12C333.33 461.44 329.55 467.20 325.09 470.16C323.57 471.17 319.94 473.00 319.45 473.00C319.27 473.00 318.39 473.24 317.50 473.52C315.65 474.11 310.43 474.37 307.87 474.01ZM314.64 459.25C318.90 457.81 321.17 453.73 320.25 449.19C319.59 445.92 317.46 443.70 313.94 442.61C312.71 442.22 312.25 442.20 310.73 442.43C307.41 442.95 305.27 444.51 303.81 447.49C303.21 448.70 303.13 449.16 303.14 451.12C303.15 452.92 303.27 453.62 303.72 454.57C305.69 458.75 310.28 460.72 314.64 459.25ZM229.45 429.12C231.40 428.14 232.41 427.14 233.42 425.18C234.01 424.04 234.10 423.58 234.11 421.50C234.12 419.37 234.05 418.99 233.41 417.75C231.78 414.62 230.10 413.24 227.29 412.74C224.17 412.18 221.54 413.02 219.27 415.29C217.64 416.92 216.94 418.69 216.93 421.25C216.92 423.04 217.03 423.63 217.55 424.76C218.34 426.47 220.03 428.18 221.78 429.05C223.59 429.95 223.60 429.96 225.78 429.98C227.48 430.00 227.87 429.91 229.45 429.12ZM420.50 419.23C423.14 418.66 425.08 417.03 426.22 414.41C427.21 412.13 426.82 408.15 425.38 405.88C424.69 404.78 423.47 403.51 422.75 403.13C421.60 402.53 418.30 401.94 417.11 402.11C412.10 402.87 408.81 407.51 409.75 412.51C410.36 415.71 412.58 418.29 415.44 419.12C417.58 419.74 418.08 419.76 420.50 419.23ZM218.62 366.95C213.33 366.76 204.80 365.90 199.50 365.00C194.47 364.14 187.38 362.55 182.88 361.26C180.06 360.45 178.30 359.93 177.62 359.71C175.67 359.08 171.71 357.70 170.25 357.16C168.72 356.58 167.86 356.25 164.69 354.97C163.97 354.68 162.98 354.30 162.50 354.12C161.56 353.76 158.35 352.26 157.12 351.60C156.71 351.38 155.64 350.80 154.75 350.31C153.86 349.82 152.08 348.88 150.79 348.22C149.51 347.55 148.17 346.78 147.82 346.50C147.47 346.23 147.09 346.00 146.97 346.00C146.68 346.00 144.10 344.38 139.25 341.17C135.14 338.44 134.77 338.18 130.62 335.02C124.89 330.67 121.76 327.95 116.16 322.50C112.97 319.40 106.18 311.93 103.98 309.10C99.16 302.89 96.72 299.42 94.15 295.12C93.08 293.34 92.00 291.59 91.75 291.23C90.59 289.58 83.03 274.52 82.99 273.80C82.99 273.70 82.77 273.18 82.50 272.62C82.23 272.07 82.01 271.48 82.01 271.30C82.00 271.13 81.78 270.54 81.50 270.00C81.22 269.46 81.00 268.82 80.99 268.57C80.99 268.33 80.77 267.68 80.50 267.12C80.23 266.57 80.01 265.98 80.01 265.80C80.00 265.62 79.79 264.94 79.52 264.30C78.95 262.87 78.34 261.05 77.89 259.38C77.70 258.69 77.44 257.79 77.29 257.38C76.82 256.00 76.07 253.15 75.51 250.62C75.20 249.25 74.74 247.27 74.48 246.22C74.21 245.17 74.00 244.01 74.00 243.64C74.00 243.27 73.79 241.88 73.53 240.55C72.50 235.26 71.96 230.90 71.25 222.25C70.95 218.67 70.96 205.95 71.26 202.75C71.80 196.95 72.26 192.68 72.36 192.53C72.42 192.43 72.64 191.12 72.86 189.62C73.31 186.49 73.60 185.03 75.26 177.38C75.84 174.71 76.46 172.29 77.12 170.12C77.50 168.89 77.95 167.37 78.13 166.75C78.31 166.13 78.70 164.95 78.99 164.12C79.29 163.30 79.69 162.12 79.89 161.50C80.09 160.88 80.36 160.15 80.49 159.88C80.63 159.60 81.12 158.42 81.59 157.25C83.43 152.70 83.23 153.12 86.24 147.00C89.15 141.07 91.00 137.69 94.00 132.88C94.21 132.55 94.99 131.29 95.74 130.08C97.25 127.64 97.81 126.79 98.77 125.50C99.13 125.02 100.25 123.50 101.26 122.12C107.34 113.88 114.57 106.07 122.88 98.77C130.37 92.19 140.32 84.90 147.12 80.99C147.54 80.76 148.78 80.03 149.88 79.37C153.67 77.09 161.78 73.13 166.81 71.08C167.60 70.76 168.95 70.21 169.81 69.86C171.66 69.10 179.23 66.56 182.25 65.68C187.54 64.14 195.65 62.37 201.25 61.53C210.49 60.15 212.74 59.95 222.69 59.62C227.35 59.46 227.76 59.48 227.91 59.88C228.00 60.12 227.95 60.50 227.80 60.72C227.64 60.94 226.81 62.28 225.95 63.69C225.08 65.10 224.18 66.57 223.95 66.94C222.85 68.68 219.46 75.40 218.92 76.88C218.73 77.42 218.20 78.78 217.76 79.88C215.91 84.47 214.56 89.22 213.66 94.36C213.44 95.59 213.10 96.76 212.90 96.96C212.67 97.19 211.21 97.47 208.83 97.76C202.16 98.56 196.25 99.68 191.50 101.05C190.06 101.47 188.54 101.89 188.12 102.00C185.00 102.78 177.29 105.88 172.15 108.42C169.75 109.60 163.90 112.87 162.04 114.05C161.68 114.29 161.06 114.67 160.66 114.89C158.88 115.89 153.21 120.00 150.51 122.24C144.87 126.91 138.49 133.12 134.84 137.50C133.27 139.37 130.73 142.71 127.88 146.62C123.80 152.23 119.33 160.63 115.56 169.75C113.80 174.01 111.56 180.58 110.86 183.50C109.62 188.69 109.39 189.77 108.50 194.38C108.36 195.06 108.01 197.99 107.71 200.88C106.71 210.42 106.95 223.62 108.28 231.62C109.74 240.51 111.64 247.92 114.00 254.00C114.30 254.76 114.74 255.94 114.99 256.62C117.09 262.44 122.80 273.32 126.35 278.26C126.99 279.15 127.92 280.49 128.43 281.25C134.03 289.60 141.17 297.15 150.25 304.36C152.52 306.17 154.66 307.83 155.00 308.07C156.91 309.38 162.05 312.76 163.12 313.42C164.64 314.36 166.85 315.58 171.38 317.98C176.39 320.65 187.60 324.92 192.88 326.17C193.70 326.36 195.05 326.67 195.88 326.84C196.70 327.02 197.77 327.29 198.25 327.44C198.73 327.59 199.96 327.84 200.97 327.99C201.99 328.14 202.91 328.32 203.01 328.38C203.20 328.50 208.32 329.31 211.71 329.75C212.72 329.89 216.38 330.06 219.84 330.15C226.65 330.32 232.03 330.05 235.58 329.35C237.47 328.98 237.82 328.97 238.11 329.27C238.39 329.56 238.48 333.03 238.63 347.66L238.81 365.70L238.17 366.12C236.93 366.93 228.54 367.28 218.62 366.95ZM326.34 267.70C326.71 267.50 326.77 267.24 326.68 266.29C326.48 264.22 325.76 259.42 325.39 257.62C324.78 254.69 324.19 251.46 323.97 249.77C323.85 248.88 323.65 247.81 323.51 247.39C323.38 246.97 323.15 245.69 323.01 244.54C322.87 243.40 322.65 242.05 322.52 241.54C322.38 241.04 322.09 239.44 321.88 238.00L321.48 235.38L322.30 234.69C322.74 234.31 323.20 234.00 323.32 234.00C323.58 234.00 325.31 232.68 326.58 231.51C328.62 229.63 331.26 225.80 332.17 223.40C332.88 221.51 333.72 217.14 333.74 215.25C333.77 210.85 332.38 206.38 329.78 202.51C327.69 199.39 323.67 196.00 320.38 194.57C317.28 193.23 315.58 192.90 311.62 192.89C308.22 192.89 307.66 192.95 305.56 193.59C302.03 194.66 298.65 196.54 296.05 198.88C293.53 201.14 290.85 205.69 289.59 209.84C289.02 211.70 288.98 212.20 289.06 215.62C289.13 218.30 289.28 219.81 289.60 220.88C291.22 226.24 293.98 230.21 298.65 233.91C301.08 235.84 300.99 235.48 300.24 240.03C299.97 241.73 299.57 244.19 299.36 245.50C298.67 249.85 297.24 258.16 296.50 262.12C295.80 265.90 295.69 267.25 296.01 267.64C296.25 267.93 298.79 267.98 311.09 267.96C319.97 267.95 326.06 267.84 326.34 267.70Z"/></svg><span class="name">CAD-Cockpit</span></span>
+    <label class="auswahl projekt-wahl" title="Projekt">
+      <span class="ol">Projekt</span>
+      <select id="projekt"></select>
+    </label>
+    <span id="status" class="nc-tag nc-tag--neutral"></span>
+    <div class="nc-topbar__end">
+      <button id="bib-knopf" type="button" class="nc-btn nc-btn--sm nc-btn--quiet" title="Filament-Bibliothek, Set des Projekts">Filamente</button>
+      <button id="verknuepfen" type="button" class="nc-btn nc-btn--sm verknuepfen" hidden><i class="ic" style="--i:url(/nc/icons/target.svg)"></i>Verknüpfen</button>
+      <div class="nc-seg klein" id="thema" role="group" aria-label="Farbschema">
+        <button type="button" data-v="night" title="Nacht"><i class="ic" style="--i:url(/nc/icons/moon.svg)"></i></button><button type="button" data-v="dusk" title="Dämmerung (wie das Coop Deck)"><i class="ic" style="--i:url(/nc/icons/eye.svg)"></i></button><button type="button" data-v="day" title="Tag"><i class="ic" style="--i:url(/nc/icons/sun.svg)"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <aside id="links">
+    <section>
+      <h2>Version</h2>
+      <div id="versionen" class="liste" role="list"></div>
+      <label class="nc-switch schalter"><input type="checkbox" role="switch" id="folgen" checked><span class="nc-switch__track"></span><span class="nc-switch__label">neueste folgen</span></label>
+    </section>
+
+    <section>
+      <h2>Vergleich</h2>
+      <label class="auswahl"><select id="vergleich"><option value="">aus</option></select></label>
+      <div class="nc-seg voll" id="vergleich-art" role="group" aria-label="Vergleichsart">
+        <button type="button" data-v="neben" class="an">nebeneinander</button><button type="button" data-v="ueber">überlagert</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Teile</h2>
+      <div id="teile" class="liste teile"></div>
+    </section>
+  </aside>
+
+  <main id="buehne">
+    <canvas id="gl"></canvas>
+    <div id="etiketten"></div>
+
+    <div id="dock">
+      <button id="werkzeug-knopf" type="button" aria-haspopup="menu" aria-expanded="false" title="Werkzeuge – auch Rechtsklick auf die Bühne"><i class="ic" id="werkzeug-ic" style="--i:url(/nc/icons/refresh.svg)"></i><kbd id="werkzeug-kbd">1</kbd></button>
+    </div>
+
+    <div id="kreis" hidden>
+      <div class="scheibe"></div>
+      <div class="mitte"><span id="kreis-text">Drehen</span><span class="unter">Werkzeug</span></div>
+      <div id="werkzeug" class="ring" role="menu" aria-label="Werkzeug">
+        <button type="button" role="menuitemradio" data-v="drehen" class="an" data-name="Drehen" aria-label="Drehen"><i class="ic" style="--i:url(/nc/icons/refresh.svg)"></i><kbd>1</kbd></button><button type="button" role="menuitemradio" data-v="punkt" data-name="Punkt" aria-label="Punkt"><i class="ic" style="--i:url(/nc/icons/target.svg)"></i><kbd>2</kbd></button><button type="button" role="menuitemradio" data-v="linie" data-name="Linie" aria-label="Linie"><i class="ic" style="--i:url(/nc/icons/edit.svg)"></i><kbd>3</kbd></button><button type="button" role="menuitemradio" data-v="mass" data-name="Maß" aria-label="Maß"><i class="ic" style="--i:url(/nc/icons/ruler.svg)"></i><kbd>4</kbd></button>
+      </div>
+      <button id="leeren" type="button" role="menuitem" data-name="Alles leeren" aria-label="Markierungen leeren"><i class="ic" style="--i:url(/nc/icons/trash.svg)"></i></button>
+    </div>
+
+    <div id="unten">
+      <div class="spalte">
+        <div id="info"></div>
+        <div id="leiste">
+          <div class="reihe schnitt" title="Schnittebene">
+            <i class="ic" style="--i:url(/nc/icons/cut.svg)"></i>
+            <div class="nc-seg" id="schnitt-achse" role="group" aria-label="Schnittachse">
+              <button type="button" data-v="" class="an" title="Kein Schnitt">aus</button><button type="button" data-v="x" title="Schnitt quer zu X">X</button><button type="button" data-v="y" title="Schnitt quer zu Y">Y</button><button type="button" data-v="z" title="Schnitt quer zu Z">Z</button>
+            </div>
+            <div id="schnitt-regler" hidden>
+              <input type="range" id="schnitt-pos" class="regler" min="0" max="1000" value="500" disabled aria-label="Lage der Schnittebene">
+              <span id="schnitt-wert" class="mono"></span>
+              <label class="dreh" title="Andere Seite wegschneiden"><input type="checkbox" id="schnitt-dreh" aria-label="Schnitt umkehren"><i class="ic" style="--i:url(/nc/icons/swap.svg)"></i></label>
+            </div>
+          </div>
+          <div class="reihe">
+            <div class="nc-seg" id="modus" role="group" aria-label="Darstellung">
+              <button type="button" data-v="ton" class="an" title="Ton">Ton</button><button type="button" data-v="farbe" title="Farbe und Oberfläche je Teil – Farbfeld in der Teileliste anklicken">Farbe</button><button type="button" data-v="zebra" title="Zebra, Formprüfung  (Z)">Zebra</button><button type="button" data-v="kanten" title="Kanten">Kanten</button>
+            </div>
+            <div class="nc-seg" id="proj" role="group" aria-label="Projektion">
+              <button type="button" data-v="persp" class="an" title="Perspektive">Persp.</button><button type="button" data-v="ortho" title="Parallelprojektion">Parallel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="blick" role="group" aria-label="Ansicht">
+        <button id="blick-kopf" type="button" aria-expanded="true" title="Steuerkreuz ein- oder ausklappen"><i class="ic" style="--i:url(/nc/icons/eye.svg)"></i><span id="blick-name">frei</span><i class="ic pfeil" style="--i:url(/nc/icons/chevron-down.svg)"></i></button>
+        <div id="ansichten"></div>
+      </div>
+    </div>
+
+    <div id="claude-banner" class="nc-banner" hidden>
+      <span class="wer">Session</span><span id="claude-text"></span>
+      <button id="claude-zeigen" type="button" class="nc-btn nc-btn--sm">Ansehen</button><button id="claude-weg" type="button" class="nc-btn nc-btn--quiet nc-btn--sm nc-btn--icon" aria-label="Schließen" title="Schließen"><i class="ic" style="--i:url(/nc/icons/close.svg)"></i></button>
+    </div>
+    <div id="skizze-gross" hidden></div>
+    <div id="titel-a" class="vtitel"></div><div id="titel-b" class="vtitel"></div>
+  </main>
+
+  <aside id="bib" class="nc-panel bib" hidden aria-label="Filamente"></aside>
+  <aside id="rechts">
+    <div class="nc-tabs" id="reiter" role="tablist" aria-label="Rückkanal">
+      <button type="button" role="tab" class="nc-tab an" data-v="senden">Senden</button><button type="button" role="tab" class="nc-tab" data-v="druck">Druck</button><button type="button" role="tab" class="nc-tab" data-v="messen">Messen<span id="messen-zahl" class="zahl" hidden></span></button><button type="button" role="tab" class="nc-tab" data-v="blatt">Blatt</button><button type="button" role="tab" class="nc-tab" data-v="verlauf">Verlauf</button>
+    </div>
+    <div id="p-senden" class="panel">
+      <h2>Markierungen</h2>
+      <ol id="marken"></ol>
+      <p id="marken-leer" class="hinweis">Rechtsklick auf die Bühne öffnet den Werkzeugkreis. Oder direkt <kbd>2</kbd> Punkt, <kbd>3</kbd> Linie, <kbd>4</kbd> Maß; <kbd>Esc</kbd> zurück zum Drehen.</p>
+      <h2>Notiz</h2>
+      <textarea id="notiz" class="nc-input" placeholder="Was soll anders werden?"></textarea>
+      <button id="senden" type="button" class="nc-btn haupt"><i class="ic" style="--i:url(/nc/icons/send.svg)"></i>Ansicht senden</button>
+      <p class="hinweis" id="senden-hinweis">Schickt Bild, Blickwinkel, Punkte, Linien und Notiz in den Projektordner. Die Session liest es beim nächsten Schritt.</p>
+    </div>
+    <div id="p-druck" class="panel" hidden></div>
+    <div id="p-messen" class="panel" hidden></div>
+    <div id="p-blatt" class="panel md" hidden></div>
+    <div id="p-verlauf" class="panel" hidden></div>
+  </aside>
+</div>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <marker id="pfeil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="context-stroke"/></marker>
+</defs></svg>
+<script type="module" src="app.js"></script>
+</body>
+</html>

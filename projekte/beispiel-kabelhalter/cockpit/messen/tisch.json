@@ -1,0 +1,29 @@
+{
+ "titel": "Tischplatte und Kabel",
+ "erstellt": "2026-12-02",
+ "wozu": "Die Klammer soll auf deiner Tischplatte klemmen und deine Kabel halten. Bisher stehen im Modell Annahmen. Alle Maße Kante zu Kante, auf ±0,2 mm; ein Messschieber genügt.",
+ "skizze": "<svg viewBox=\"0 0 300 300\" xmlns=\"http://www.w3.org/2000/svg\">\n<text class=\"ref\" x=\"6\" y=\"14\">Tischkante von der Seite, Kabel im Schnitt</text>\n<rect class=\"kf\" x=\"70\" y=\"120\" width=\"224\" height=\"60\"/><text class=\"ref\" x=\"200\" y=\"154\" text-anchor=\"middle\">Tischplatte</text>\n<path class=\"bt\" d=\"M56 106 H150 V120 H70 V180 H150 V194 H56 Z\"/><text class=\"ref\" x=\"60\" y=\"214\">Klammer</text>\n<circle class=\"k\" cx=\"84\" cy=\"86\" r=\"14\" fill=\"none\" stroke=\"currentColor\"/>\n<circle class=\"k\" cx=\"124\" cy=\"92\" r=\"9\" fill=\"none\" stroke=\"currentColor\"/>\n<line class=\"hl\" x1=\"236\" y1=\"120\" x2=\"262\" y2=\"120\"/><line class=\"hl\" x1=\"236\" y1=\"180\" x2=\"262\" y2=\"180\"/>\n<g data-mass=\"a\"><line class=\"ml\" x1=\"250\" y1=\"120\" x2=\"250\" y2=\"180\"/><circle class=\"bu\" cx=\"266\" cy=\"150\" r=\"7\"/><text x=\"266\" y=\"153\" text-anchor=\"middle\">A</text></g>\n<g data-mass=\"b\"><line class=\"ml\" x1=\"70\" y1=\"86\" x2=\"98\" y2=\"86\"/><circle class=\"bu\" cx=\"84\" cy=\"58\" r=\"7\"/><text x=\"84\" y=\"61\" text-anchor=\"middle\">B</text></g>\n<g data-mass=\"c\"><line class=\"ml\" x1=\"115\" y1=\"92\" x2=\"133\" y2=\"92\"/><circle class=\"bu\" cx=\"144\" cy=\"70\" r=\"7\"/><text x=\"144\" y=\"73\" text-anchor=\"middle\">C</text></g>\n</svg>",
+ "masse": [
+  {
+   "key": "a",
+   "label": "A  Dicke der Tischplatte",
+   "hinweis": "Oberseite bis Unterseite, vorn an der Kante. Bei einer Umleimerkante dort messen, wo die Klammer sitzt.",
+   "annahme": 25.0,
+   "einheit": "mm"
+  },
+  {
+   "key": "b",
+   "label": "B  Dickes Kabel: Durchmesser",
+   "hinweis": "Zum Beispiel das Netzkabel. Am Kabel messen, nicht am Stecker.",
+   "annahme": 6.0,
+   "einheit": "mm"
+  },
+  {
+   "key": "c",
+   "label": "C  Dünnes Kabel: Durchmesser",
+   "hinweis": "Zum Beispiel ein Ladekabel.",
+   "annahme": 4.0,
+   "einheit": "mm"
+  }
+ ]
+}

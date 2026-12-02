@@ -1,0 +1,24 @@
+# Eigene Einstellungen und Umgebung
+einstellungen.toml
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Eigene Projekte; nur das Beispiel gehört zum Repository
+projekte/*
+!projekte/beispiel-kabelhalter/
+projekte/beispiel-kabelhalter/cockpit/*
+!projekte/beispiel-kabelhalter/cockpit/messen/
+
+# Laufzeitstand der Dienste
+werkzeuge/cockpit/cache/
+werkzeuge/druckschlange/daten/
+
+# Laufzeitstand des Coop Deck
+.coop/ablage/
+.coop/ansichten/
+.coop/hinweise/
+.coop/fragen/
+.coop/anfragen/
+.coop/rueckmeldungen/

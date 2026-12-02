@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "dienste": [
+    {
+      "name": "CAD-Cockpit",
+      "start": "uv run werkzeuge/cockpit/server.py",
+      "url": "http://127.0.0.1:8740",
+      "zweck": "Modelle gemeinsam ansehen, markieren, messen, schneiden.",
+      "hilfe": "http://127.0.0.1:8740/hilfe"
+    },
+    {
+      "name": "Druckschlange",
+      "start": "uv run werkzeuge/druckschlange/dienst.py",
+      "url": "http://127.0.0.1:8742",
+      "zweck": "Geschnittene Platten einreihen; der Mensch startet sie in der Seite. Braucht einen Drucker mit Moonraker.",
+      "hilfe": "http://127.0.0.1:8742/hilfe"
+    }
+  ]
+}

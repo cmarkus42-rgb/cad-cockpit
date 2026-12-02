@@ -1,0 +1,43 @@
+{
+  "_hinweis": "Richtung vom Modellmittelpunkt zur Kamera. z oben, vorne = -y. Gilt für Cockpit und Renders. Eigene Blicke einfach ergänzen.",
+  "schraeg": [
+    -0.62,
+    -0.74,
+    0.42
+  ],
+  "schraeg-hinten": [
+    0.62,
+    0.74,
+    0.42
+  ],
+  "vorne": [
+    0,
+    -1,
+    0.08
+  ],
+  "hinten": [
+    0,
+    1,
+    0.08
+  ],
+  "links": [
+    -1,
+    0,
+    0.06
+  ],
+  "rechts": [
+    1,
+    0,
+    0.06
+  ],
+  "oben": [
+    0,
+    -0.001,
+    1
+  ],
+  "unten": [
+    0,
+    -0.001,
+    -1
+  ]
+}

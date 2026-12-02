@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "cad-cockpit",
+  "titel": "CAD-Cockpit",
+  "typ": "web",
+  "typVersion": 1,
+  "url": "http://127.0.0.1:8740",
+  "konnektor": {
+    "version": 1,
+    "refs": "modell:"
+  }
+}

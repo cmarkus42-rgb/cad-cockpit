@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Druckschlange</title>
+<style>
+:root { --bg:#f3f2ee; --k:#fff; --t:#16181a; --l:#6b7075; --r:#d9d7d0; --w:#a3341f; --h:#8a5a00; --a:#1f4e8c; --ok:#2f6b3a; --leise:#ebe9e3; }
+@media (prefers-color-scheme: dark) { :root { --bg:#131416; --k:#1d1f22; --t:#eceae4; --l:#9a9ea3; --r:#33363a; --w:#ef8c75; --h:#e3b55a; --a:#7fb0ee; --ok:#8fcf98; --leise:#26282c; } }
+* { box-sizing:border-box; }
+body { margin:0; padding:16px 20px 40px; background:var(--bg); color:var(--t); font:15px/1.45 -apple-system,system-ui,sans-serif; }
+h1 { font-size:20px; margin:0; } h2 { font-size:16px; margin:0; } h3 { font-size:13px; font-weight:600; color:var(--l); text-transform:uppercase; letter-spacing:.04em; margin:26px 0 8px; }
+p { margin:4px 0; } .l { color:var(--l); font-size:13px; } .num { font-variant-numeric:tabular-nums; }
+header { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+.drucker { background:var(--k); border:1px solid var(--r); border-radius:10px; padding:12px 14px; margin:12px 0 0; display:grid; gap:10px; }
+.zeile { display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+.zustand { font-weight:600; } .zustand.printing { color:var(--a); } .zustand.paused, .zustand.error { color:var(--w); }
+.balken { height:6px; background:var(--leise); border-radius:3px; overflow:hidden; flex:1 1 160px; min-width:120px; }
+.balken > i { display:block; height:100%; background:var(--a); }
+.faecher { display:flex; gap:8px; flex-wrap:wrap; }
+.fach { display:flex; align-items:center; gap:6px; border:1px solid var(--r); border-radius:6px; padding:3px 8px; font-size:13px; cursor:pointer; background:transparent; color:inherit; font:inherit; font-size:13px; }
+.fach.leer { color:var(--l); border-style:dashed; }
+.farbe { width:12px; height:12px; border-radius:3px; border:1px solid rgba(0,0,0,.25); flex:none; }
+.karte { background:var(--k); border:1px solid var(--r); border-radius:10px; padding:12px; margin:10px 0; display:grid; grid-template-columns:150px 1fr; gap:14px; }
+.karte.erste { border-color:var(--a); border-width:2px; padding:11px; }
+.karte img.platte { width:150px; height:150px; object-fit:contain; background:var(--leise); border-radius:6px; display:block; }
+.kopf { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+.id { color:var(--l); font-size:13px; font-variant-numeric:tabular-nums; }
+.werte { display:flex; flex-wrap:wrap; gap:6px 16px; margin:6px 0; font-size:14px; }
+.werte span b { font-weight:600; }
+.notiz { background:var(--leise); border-radius:6px; padding:6px 9px; margin:6px 0; }
+ul.s, ul.hw { margin:6px 0; padding-left:18px; font-size:14px; } ul.s { color:var(--w); } ul.hw { color:var(--h); }
+.knoepfe { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+button.k { font:inherit; font-size:14px; padding:6px 14px; border-radius:7px; border:1px solid var(--r); background:var(--k); color:var(--t); cursor:pointer; }
+button.k.notaus { background:var(--w); border-color:var(--w); color:#fff; font-weight:600; margin-left:auto; }
+button.k.haupt { background:var(--a); border-color:var(--a); color:#fff; font-weight:600; }
+@media (prefers-color-scheme: dark) { button.k.haupt { color:#0d1420; } }
+button.k:disabled { opacity:.4; cursor:default; }
+.start { grid-column:1 / -1; border-top:1px solid var(--r); padding-top:12px; display:grid; grid-template-columns:minmax(0,420px) 1fr; gap:14px; }
+.start img { width:100%; border-radius:6px; background:var(--leise); aspect-ratio:4/3; object-fit:cover; display:block; }
+.start label { display:flex; gap:8px; align-items:flex-start; margin:6px 0; font-size:15px; cursor:pointer; }
+.start input { width:20px; height:20px; margin:1px 0 0; flex:none; }
+.schritte { font-size:13px; color:var(--l); margin:6px 0 0; padding-left:0; list-style:none; } .schritte li { font-variant-numeric:tabular-nums; }
+.fehler { color:var(--w); font-size:14px; }
+.verlauf { background:var(--k); border:1px solid var(--r); border-radius:10px; }
+.verlauf div { display:grid; grid-template-columns:52px 1fr auto; gap:10px; padding:7px 12px; border-top:1px solid var(--r); font-size:14px; align-items:center; }
+.verlauf div:first-child { border-top:0; } .verlauf .ab { color:var(--w); } .verlauf .ent { color:var(--l); }
+.leer-hinweis { color:var(--l); padding:14px 0; }
+select.wahl { font:inherit; font-size:14px; font-weight:600; padding:2px 4px; border:1px solid var(--r); border-radius:5px; background:var(--k); color:var(--t); }
+.edit { display:flex; gap:6px; align-items:center; margin-top:4px; flex-wrap:wrap; }
+.edit input[type=text] { font:inherit; font-size:14px; padding:4px 6px; border:1px solid var(--r); border-radius:5px; background:var(--k); color:var(--t); width:220px; }
+.edit input[type=color] { width:32px; height:28px; padding:0; border:1px solid var(--r); border-radius:5px; background:none; }
+@media (max-width:640px) {
+  body { padding:12px 12px 40px; }
+  .karte { grid-template-columns:84px 1fr; gap:10px; } .karte img.platte { width:84px; height:84px; }
+  .start { grid-template-columns:1fr; }
+  button.k { padding:9px 16px; font-size:15px; }
+}
+</style>
+<header><h1>Druckschlange</h1><span class="l">Qidi Q2 · Sessions reihen ein, du startest</span></header>
+<section class="drucker" id="drucker" data-coop-ref="drucker" data-coop-label="Drucker"></section>
+<h3>Als Nächstes</h3>
+<div id="schlange"></div>
+<h3>Zuletzt</h3>
+<div id="verlauf"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const h = s => s == null ? "?" : `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, "0")} h`;
+const ZUSTAND = {printing:"druckt", paused:"pausiert", complete:"fertig", standby:"bereit", cancelled:"abgebrochen", error:"Fehler"};
+const BESTAETIGUNG = {
+  platte: "Platte ist abgeräumt und sauber",
+  tuer: "Tür und obere Abdeckung offen (PLA)",
+  hinweise: "Hinweise oben gelesen",
+};
+let notausFrage = false, stand = null, offen = null, haken = {}, fachEdit = null, letzteListe = "", entfernenFrage = null, kameraZeit = Date.now();
+
+async function post(pfad, daten) {
+  const r = await fetch(pfad, {method:"POST", body: JSON.stringify(daten || {})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.fehler || r.status);
+  return j;
+}
+
+function druckerZeigen() {
+  const z = stand.drucker, fa = stand.faecher;
+  let zust, zeile2 = "";
+  if (!z.erreichbar) zust = z.dose === false ? `<span class="zustand">aus</span> <span class="l">wird beim Start eingeschaltet</span>` : `<span class="zustand">nicht erreichbar</span>`;
+  else if (z.klipper !== "ready") zust = `<span class="zustand">Klipper: ${esc(z.klipper)}</span>`;
+  else {
+    zust = `<span class="zustand ${esc(z.zustand)}">${esc(ZUSTAND[z.zustand] || z.zustand)}</span>` +
+      (z.datei ? ` <span class="l">${esc(z.datei)}</span>` : "");
+    if (z.zustand === "printing" || z.zustand === "paused") {
+      const p = Math.round((z.fortschritt || 0) * 100);
+      zeile2 = `<div class="zeile num"><div class="balken"><i style="width:${p}%"></i></div><span>${p} %</span>` +
+        (z.schichten ? `<span class="l">Schicht ${z.schicht} / ${z.schichten}</span>` : "") +
+        `<span class="l">${h(z.dauer)} gedruckt</span></div>` + (z.meldung ? `<p class="fehler">${esc(z.meldung)}</p>` : "");
+      const a = stand.aufsicht || {};
+      zeile2 += `<div class="zeile"><span class="l">Aufsicht: ${a.aktiv ? esc(a.phase) + (a.abw != null && a.sigma ? ` · Abweichung ${Math.round(a.abw * 100)} %-P. (σ ${(a.sigma * 100).toFixed(1)})` : "") + (a.notaus_an ? "" : " · Not-Aus abgeschaltet") : "wartet auf Daten"}</span>` +
+        (a.letzte ? ` <span class="fehler">${esc(a.letzte)}</span>` : "") +
+        (z.zustand === "printing" ? ` <button class="k notaus" id="notaus">${notausFrage ? "Wirklich anhalten" : "Not-Aus"}</button>` : "") + `</div>`;
+    }
+  }
+  const temp = z.klipper === "ready" ? `<span class="l num">Düse ${z.duese} °C · Bett ${z.bett} °C</span>` : "";
+  const faecher = Object.keys(fa).map(n => {
+    const voll = z.faecher ? z.faecher[n] : (fa[n].belegt === false ? false : null);
+    const zst = voll === false ? (fa[n].name ? " · leer" : " leer") : "";
+    return `<button class="fach ${voll === false ? "leer" : ""}" data-fach="${n}" title="${esc(fa[n].eigen ? "Am Drucker: " + fa[n].drucker + " – klicken zum Ändern" : "Eigenen Namen geben")}">
+      <span class="farbe" style="background:${esc(fa[n].farbe || "transparent")}"></span>${n} ${esc(fa[n].name)}${zst}</button>`;
+  }).join("");
+  let edit = "";
+  if (fachEdit) {
+    const f = fa[fachEdit];
+    edit = `<div class="edit">Fach ${fachEdit}: <input type="text" id="fname" value="${esc(f.eigen ? f.name : "")}" placeholder="${esc(f.drucker || "Filament")}">
+      <input type="color" id="ffarbe" value="${esc(f.farbe || "#888888")}"><button class="k" id="fsave">Speichern</button><button class="k" id="fabbr">Abbrechen</button></div>
+      <p class="l">Am Drucker eingestellt: ${esc(f.drucker || "unbekannt")}. Der eigene Name gilt, bis du das Fach am Drucker umstellst; leer lassen = Angabe des Druckers.</p>`;
+  }
+  $("#drucker").innerHTML = `<div class="zeile">${zust}${temp}</div>${zeile2}<div class="faecher">${faecher}</div>${edit}`;
+}
+
+function karte(e, i) {
+  const b = e.bereit, fa = stand.faecher;
+  const voll = stand.drucker.faecher || {};
+  const faecher = e.faecher.map(f => {
+    const fleck = `<span class="farbe" style="display:inline-block;vertical-align:-1px;background:${esc((fa[f] || {}).farbe || "transparent")}"></span>`;
+    if (e.status !== "wartet") return `<span>${fleck} Fach ${f} <b>${esc((e.filament || {})[f] || (fa[f] || {}).name || "")}</b></span>`;
+    const opt = Object.keys(fa).map(n => `<option value="${n}" ${+n === f ? "selected" : ""}>Fach ${n} ${esc(fa[n].name || "")}${voll[n] === false ? " (leer)" : ""}</option>`).join("");
+    return `<span>${fleck} <select class="wahl" data-wahl="${e.id}" data-alt="${f}" title="Aus anderem Fach drucken">${opt}</select></span>`;
+  }).join("");
+  const geschnitten = e.faecher_geschnitten && e.faecher_geschnitten.join() !== e.faecher.join()
+    ? `<p class="l">Geschnitten für Fach ${e.faecher_geschnitten.join(", ")} – Temperaturen bleiben die des Schnitts (${esc(e.duese)} / ${esc(e.bett)} °C).</p>` : "";
+  const werte = `${faecher}<span><b class="num">${h(e.zeit_s)}</b></span><span class="num">${e.gramm ?? "?"} g</span>
+    <span>${esc((e.material || []).join("/"))} · ${esc(e.schicht)} mm</span><span>Stützen ${e.stuetzen ? "<b>ja</b>" : "nein"}</span>
+    <span class="l num">${esc(e.duese)} / ${esc(e.bett)} °C</span>`;
+  const teile = e.teile && e.teile.length ? `<p class="l">${e.teile.map(esc).join(", ")}</p>` : "";
+  const sperren = b.sperren.length ? `<ul class="s">${b.sperren.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : "";
+  const hinweise = b.hinweise.length ? `<ul class="hw">${b.hinweise.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : "";
+  const fehler = e.fehler ? `<p class="fehler">Letzter Startversuch: ${esc(e.fehler)}</p>` : "";
+  let knoepfe = "";
+  if (e.status === "wartet") {
+    knoepfe = `<div class="knoepfe">
+      <button class="k haupt" data-start="${e.id}" ${b.sperren.length ? "disabled" : ""}>${offen === e.id ? "Schließen" : "Starten …"}</button>
+      ${i > 0 ? `<button class="k" data-hoch="${e.id}">Nach vorn</button>` : ""}
+      <button class="k" data-entf="${e.id}">${entfernenFrage === e.id ? "Wirklich entfernen" : "Entfernen"}</button></div>`;
+  }
+  let start = "";
+  if (e.status === "startet" || e.status === "druckt" || (offen === e.id && e.status === "wartet")) {
+    const schritte = (e.schritte || []).slice(-6).map(s => `<li>${esc(s.zeit.slice(11, 16))} ${esc(s.text)}</li>`).join("");
+    let rechts;
+    if (e.status === "wartet") {
+      const alle = b.noetig.every(n => haken[e.id + n]);
+      rechts = b.noetig.map(n => `<label><input type="checkbox" data-haken="${e.id + n}" ${haken[e.id + n] ? "checked" : ""}>${BESTAETIGUNG[n]}</label>`).join("") +
+        `<div class="knoepfe"><button class="k haupt" data-los="${e.id}" ${alle ? "" : "disabled"}>Jetzt starten</button></div>
+         <p class="l">Schaltet den Drucker ein, falls er aus ist, lädt hoch und startet. Etwa 1–3 min.</p>`;
+    } else {
+      rechts = `<p><b>${e.status === "startet" ? "Startet …" : "Druckt"}</b>${e.gestartet ? ` <span class="l">seit ${esc(e.gestartet.slice(11, 16))}</span>` : ""}</p>`;
+    }
+    start = `<div class="start"><img id="kamera" src="/kamera?t=${kameraZeit}" alt="Kamerabild des Druckers">
+      <div>${rechts}<ul class="schritte">${schritte}</ul></div></div>`;
+  }
+  return `<article class="karte ${i === 0 ? "erste" : ""}" data-coop-ref="platte:${e.id}" data-coop-label="${esc(e.titel)}">
+    <img class="platte" src="/bild/${e.id}" alt="Plattenbild" onerror="this.style.visibility='hidden'">
+    <div><div class="kopf"><span class="id">${e.id}</span><h2>${esc(e.titel)}</h2></div>
+      <p class="l">${esc(e.projekt)}${e.von ? " · " + esc(e.von) : ""} · eingereiht ${esc(e.eingereiht.slice(5, 16).replace("T", " "))}</p>
+      <div class="werte">${werte}</div>${geschnitten}${teile}
+      ${e.notiz ? `<div class="notiz">${esc(e.notiz)}</div>` : ""}${sperren}${hinweise}${fehler}${knoepfe}</div>${start}</article>`;
+}
+
+function listeZeigen() {
+  const sig = JSON.stringify([stand.schlange, stand.verlauf, stand.faecher, offen, haken, entfernenFrage]);
+  if (sig === letzteListe) return;
+  letzteListe = sig;
+  const rang = {druckt: 0, startet: 1};   // laufende Platte immer oben, auch wenn eine weiter unten angestoßen wurde
+  const reihe = stand.schlange.map((e, i) => [e, i]).sort((x, y) => ((rang[x[0].status] ?? 2) - (rang[y[0].status] ?? 2)) || x[1] - y[1]).map(x => x[0]);
+  $("#schlange").innerHTML = reihe.length ? reihe.map(karte).join("") :
+    `<p class="leer-hinweis">Nichts eingereiht. Sessions reihen mit <code>schlange.py neu</code> ein.</p>`;
+  $("#verlauf").innerHTML = stand.verlauf.length ? `<div class="verlauf">${stand.verlauf.map(e => `<div>
+    <span class="id">${e.id}</span><span>${esc(e.titel)} <span class="l">${esc(e.projekt)}</span></span>
+    <span class="num ${e.status === "abgebrochen" ? "ab" : e.status === "entfernt" ? "ent" : ""}">${e.status === "fertig" ? h(e.druckdauer_s) + " · " + esc((e.beendet || "").slice(5, 16).replace("T", " ")) : esc(e.status)}</span>
+  </div>`).join("")}</div>` : `<p class="leer-hinweis">Noch nichts gedruckt.</p>`;
+}
+
+async function laden() {
+  try {
+    stand = await (await fetch("/api/stand")).json();
+    druckerZeigen();
+    listeZeigen();
+  } catch (e) { $("#drucker").innerHTML = `<p class="fehler">Dienst nicht erreichbar</p>`; }
+}
+
+document.addEventListener("click", async ev => {
+  const t = ev.target.closest("button, input");
+  if (!t) return;
+  const d = t.dataset;
+  try {
+    if (t.id === "notaus") {
+      if (!notausFrage) { notausFrage = true; druckerZeigen(); setTimeout(() => { notausFrage = false; druckerZeigen(); }, 4000); return; }
+      notausFrage = false; t.disabled = true; await post("/api/notaus"); await laden(); return;
+    }
+    if (d.fach) { fachEdit = fachEdit === d.fach ? null : d.fach; druckerZeigen(); return; }
+    if (t.id === "fabbr") { fachEdit = null; druckerZeigen(); return; }
+    if (t.id === "fsave") {
+      await post("/api/faecher", {[fachEdit]: {name: $("#fname").value.trim(), farbe: $("#ffarbe").value}});
+      fachEdit = null; await laden(); return;
+    }
+    if (d.start) { offen = offen === d.start ? null : d.start; kameraZeit = Date.now(); listeZeigen(); return; }
+    if (d.haken) { haken[d.haken] = t.checked; listeZeigen(); return; }
+    if (d.hoch) { await post(`/api/hoch/${d.hoch}`); await laden(); return; }
+    if (d.entf) {
+      if (entfernenFrage !== d.entf) { entfernenFrage = d.entf; listeZeigen(); setTimeout(() => { entfernenFrage = null; listeZeigen(); }, 4000); return; }
+      entfernenFrage = null; await post(`/api/entfernen/${d.entf}`); await laden(); return;
+    }
+    if (d.los) {
+      const e = stand.schlange.find(x => x.id === d.los);
+      t.disabled = true;
+      await post(`/api/start/${d.los}`, {bestaetigt: e.bereit.noetig.filter(n => haken[d.los + n])});
+      Object.keys(haken).filter(k => k.startsWith(d.los)).forEach(k => delete haken[k]);
+      offen = null; await laden();
+    }
+  } catch (e) {
+    const p = document.createElement("p"); p.className = "fehler"; p.textContent = e.message;
+    (t.closest(".karte") || $("#drucker")).appendChild(p);
+  }
+});
+
+document.addEventListener("change", async ev => {
+  const t = ev.target;
+  if (!t.dataset.wahl) return;
+  t.disabled = true;
+  try { await post(`/api/fach/${t.dataset.wahl}`, {[t.dataset.alt]: +t.value}); }
+  catch (e) { const p = document.createElement("p"); p.className = "fehler"; p.textContent = e.message; t.closest(".karte").appendChild(p); }
+  letzteListe = ""; await laden();
+});
+
+setInterval(laden, 4000);
+setInterval(() => { const k = $("#kamera"); if (k) { kameraZeit = Date.now(); k.src = `/kamera?t=${kameraZeit}`; } }, 5000);
+laden();
+</script>
+</html>

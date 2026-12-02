@@ -1,0 +1,57 @@
+# Einstellungen des CAD-Cockpits.
+# Kopiere diese Datei nach einstellungen.toml (sie ist von git ausgenommen) und trage ein, was bei dir anders ist.
+# Alles, was fehlt oder leer ist, wird gesucht oder gilt wie hier angegeben.
+# Was gerade gilt, zeigt:  uv run werkzeuge/einstellungen.py
+
+[slicer]
+# Programm: leer = QIDIStudio, dann OrcaSlicer in ~/Applications, /Applications und im Suchpfad.
+# Auf dem Mac genügt der Pfad zur .app.
+programm = ""
+# Ordner mit machine/, process/ und filament/. Leer = aus dem Programm abgeleitet.
+profile = ""
+# Name des Druckerprofils (machine/<name>.json).
+drucker = "Q2 0.4 nozzle"
+# Prozessprofil; {schicht} wird durch --schicht ersetzt (0.20).
+prozess = "{schicht}mm Standard @Q2"
+# Filament, wenn --filament fehlt, und wie daraus der Profilname wird.
+filament = "Generic PLA"
+filament_profil = "{filament} @Qidi {drucker}"
+# Druckplatte; bestimmt die Betttemperatur.
+platte = "Textured PEI Plate"
+
+# OrcaSlicer (geprüft mit 2.5.3 und dem Qidi Q2): Die Profile liegen dort gepackt im Programm und sind als Dateien nicht
+# lesbar. Den Ordner resources/profiles/<Hersteller> aus dem Quelltext der eigenen Version holen
+# (github.com/OrcaSlicer/OrcaSlicer) und hier als profile eintragen. Die Namen sind anders gebaut:
+#   programm = "~/Applications/OrcaSlicer.app"
+#   profile = "/pfad/zu/resources/profiles/Qidi"
+#   drucker = "Qidi Q2 0.4 nozzle"
+#   prozess = "{schicht}mm Standard @Qidi Q2"
+#   filament_profil = "{filament} @{drucker}"
+# schneiden_mehr.py (mehrere Fächer auf einer Platte) geht nur mit QIDI Studio.
+
+[drucker]
+# Moonraker des Druckers, z. B. "http://drucker.local:7125". Leer = kein Drucker:
+# die Druckschlange zeigt dann nur die Liste, die Aufsicht ruht.
+moonraker = ""
+# Standbild der Kamera, z. B. "http://drucker.local/webcam/?action=snapshot".
+kamera = ""
+# Schaltsteckdose (Shelly, RPC), z. B. "http://steckdose.local/rpc". Die Druckschlange schaltet sie vor einem
+# Start ein, wenn der Drucker aus ist. Ausgeschaltet wird darüber nie.
+steckdose = ""
+
+[cockpit]
+port = 8740
+
+[druckschlange]
+port = 8742
+
+[dienste]
+# Weitere Ordner, aus denen die Dienste Dateien annehmen (der Ordner des Cockpits gilt immer).
+ordner = []
+# Netze, aus denen die Seiten der Dienste geöffnet werden dürfen (Handy, Tablet). Der eigene Rechner gilt immer.
+# Beispiel: ["192.168.1.0/24", "100.64.0.0/10"]  (Heimnetz, Tailscale)
+netze = []
+
+[render]
+# Chrome oder ein anderer Chromium-Browser für die Bilder ohne Fenster. Leer = suchen.
+browser = ""

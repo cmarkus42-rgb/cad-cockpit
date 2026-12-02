@@ -1,0 +1,294 @@
+{
+ "_hinweis": "Verfügbarkeit in Deutschland je Hersteller (nicht je Produkt). stufe: de = deutscher Handel (3DJake, Amazon.de, Hersteller in DE), eu = Versand aus einem EU-Shop, fern = nur Übersee. Fehlt ein Hersteller, ist die Lage unbekannt. Einzelne Farben können trotzdem fehlen: im Cockpit führen Links zur Suche bei 3DJake und Amazon.de.",
+ "stand": "2026-11-28",
+ "hersteller": {
+  "ANYCUBIC": {
+   "stufe": "de",
+   "wo": "3DJake",
+   "geprueft": true,
+   "quelle": "3DJake führt Filament der Marke (Markenseite geprüft 28.11.2026)"
+  },
+  "Bambu Lab": {
+   "stufe": "de",
+   "wo": "3DJake",
+   "geprueft": true,
+   "quelle": "3DJake führt Filament der Marke (Markenseite geprüft 28.11.2026)"
+  },
+  "Polymaker": {
+   "stufe": "de",
+   "wo": "3DJake",
+   "geprueft": true,
+   "quelle": "3DJake führt Filament der Marke (Markenseite geprüft 28.11.2026)"
+  },
+  "Sunlu": {
+   "stufe": "de",
+   "wo": "3DJake",
+   "geprueft": true,
+   "quelle": "3DJake führt Filament der Marke (Markenseite geprüft 28.11.2026)"
+  },
+  "eSun": {
+   "stufe": "de",
+   "wo": "3DJake",
+   "geprueft": true,
+   "quelle": "3DJake führt Filament der Marke (Markenseite geprüft 28.11.2026)"
+  },
+  "Extrudr": {
+   "stufe": "de",
+   "wo": "3DJake",
+   "geprueft": true,
+   "quelle": "3DJake führt Filament der Marke (Markenseite geprüft 28.11.2026)"
+  },
+  "Formfutura": {
+   "stufe": "de",
+   "wo": "3DJake",
+   "geprueft": true,
+   "quelle": "3DJake führt Filament der Marke (Markenseite geprüft 28.11.2026)"
+  },
+  "Protopasta": {
+   "stufe": "de",
+   "wo": "3DJake",
+   "geprueft": true,
+   "quelle": "3DJake führt Filament der Marke (Markenseite geprüft 28.11.2026)"
+  },
+  "3DJAKE": {
+   "stufe": "de",
+   "wo": "3DJake",
+   "geprueft": true,
+   "quelle": "3DJake führt Filament der Marke (Markenseite geprüft 28.11.2026)"
+  },
+  "ELEGOO": {
+   "stufe": "de",
+   "wo": "3DJake",
+   "geprueft": true,
+   "quelle": "3DJake führt Filament der Marke (Markenseite geprüft 28.11.2026)"
+  },
+  "Kingroon": {
+   "stufe": "de",
+   "wo": "3DJake",
+   "geprueft": true,
+   "quelle": "3DJake führt Filament der Marke (Markenseite geprüft 28.11.2026)"
+  },
+  "GEEETECH": {
+   "stufe": "de",
+   "wo": "3DJake",
+   "geprueft": true,
+   "quelle": "3DJake führt Filament der Marke (Markenseite geprüft 28.11.2026)"
+  },
+  "AzureFilm": {
+   "stufe": "de",
+   "wo": "3DJake",
+   "geprueft": true,
+   "quelle": "3DJake führt Filament der Marke (Markenseite geprüft 28.11.2026)"
+  },
+  "Spectrum": {
+   "stufe": "de",
+   "wo": "3DJake",
+   "geprueft": true,
+   "quelle": "3DJake führt Filament der Marke (Markenseite geprüft 28.11.2026)"
+  },
+  "Fiberlogy": {
+   "stufe": "de",
+   "wo": "3DJake",
+   "geprueft": true,
+   "quelle": "3DJake führt Filament der Marke (Markenseite geprüft 28.11.2026)"
+  },
+  "Nobufil": {
+   "stufe": "de",
+   "wo": "3DJake",
+   "geprueft": true,
+   "quelle": "3DJake führt Filament der Marke (Markenseite geprüft 28.11.2026)"
+  },
+  "Prusament": {
+   "stufe": "eu",
+   "wo": "Prusa-Shop (CZ)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Das Filament": {
+   "stufe": "de",
+   "wo": "Hersteller in DE",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Overture": {
+   "stufe": "de",
+   "wo": "Amazon.de",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Eryone": {
+   "stufe": "de",
+   "wo": "Amazon.de",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "JAYO": {
+   "stufe": "de",
+   "wo": "Amazon.de",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Verbatim": {
+   "stufe": "de",
+   "wo": "Amazon.de",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Renkforce": {
+   "stufe": "de",
+   "wo": "Conrad",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "gembird": {
+   "stufe": "de",
+   "wo": "Amazon.de",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "QIDI Tech": {
+   "stufe": "de",
+   "wo": "QIDI-Shop EU, Amazon.de",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Creality": {
+   "stufe": "de",
+   "wo": "Amazon.de",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "FlashForge": {
+   "stufe": "de",
+   "wo": "Amazon.de",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Fillamentum": {
+   "stufe": "eu",
+   "wo": "Herstellershop (CZ)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Rosa3D": {
+   "stufe": "eu",
+   "wo": "Herstellershop (PL)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Devil Design": {
+   "stufe": "eu",
+   "wo": "Herstellershop (PL), Amazon.de",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "AURAPOL": {
+   "stufe": "eu",
+   "wo": "Herstellershop (PL)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "add:north": {
+   "stufe": "eu",
+   "wo": "Herstellershop (SE)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Winkle": {
+   "stufe": "eu",
+   "wo": "Herstellershop (ES)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "SMARTFIL": {
+   "stufe": "eu",
+   "wo": "Herstellershop (ES)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Voolt3D": {
+   "stufe": "eu",
+   "wo": "Herstellershop (PL)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Snapmaker": {
+   "stufe": "eu",
+   "wo": "Snapmaker-Shop EU",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "3D Printing Canada": {
+   "stufe": "fern",
+   "wo": "Übersee (USA/Kanada)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Hatchbox": {
+   "stufe": "fern",
+   "wo": "Übersee (USA/Kanada)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Inland": {
+   "stufe": "fern",
+   "wo": "Übersee (USA/Kanada)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Printed Solid": {
+   "stufe": "fern",
+   "wo": "Übersee (USA/Kanada)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Matter3D Inc": {
+   "stufe": "fern",
+   "wo": "Übersee (USA/Kanada)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Zyltech": {
+   "stufe": "fern",
+   "wo": "Übersee (USA/Kanada)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "3DXTECH": {
+   "stufe": "fern",
+   "wo": "Übersee (USA/Kanada)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Siddament": {
+   "stufe": "fern",
+   "wo": "Übersee (USA/Kanada)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Numakers": {
+   "stufe": "fern",
+   "wo": "Übersee (USA/Kanada)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Fusion": {
+   "stufe": "fern",
+   "wo": "Übersee (USA/Kanada)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "3D-Fuel": {
+   "stufe": "fern",
+   "wo": "Übersee (USA/Kanada)",
+   "geprueft": false,
+   "quelle": "Einschätzung Claude, nicht geprüft"
+  },
+  "Recycling Fabrik": {
+   "stufe": "de",
+   "wo": "3DJake, Hersteller in DE",
+   "geprueft": true,
+   "quelle": "3DJake-Markenliste (28.11.2026)"
+  }
+ }
+}
