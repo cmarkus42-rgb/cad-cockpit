@@ -41,6 +41,17 @@ steckdose = ""
 
 [cockpit]
 port = 8740
+# Höchstens so viele GB umgewandelter Netze im Cache (ablage.cache); die zuletzt gebrauchten bleiben.
+cache_gb = 8
+
+[ablage]
+# Große Ausgaben (STL, .gcode.3mf) außerhalb einer Cloud-Synchronisation: Ein Ordner, der nicht synchronisiert wird.
+# uv run werkzeuge/ablage.py verschiebt Dateien ab ab_mb dorthin und lässt im Projekt einen Verweis (Symlink) zurück,
+# dem Cockpit, schneiden.py und die Druckschlange folgen. Leer = keine Ablage, alles bleibt im Projekt.
+ordner = ""
+ab_mb = 100
+# Zwischenspeicher des Cockpits (umgewandelte Netze). Leer = Cache-Ordner des Benutzers.
+cache = ""
 
 [druckschlange]
 port = 8742

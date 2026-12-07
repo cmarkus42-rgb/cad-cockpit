@@ -58,6 +58,21 @@ cadquery → Mesh-Boolean (manifold). Ausgabe ist STL. Das Cockpit lädt bei ein
 
 Keine neue Version auf eigene Annahme: erst die Antwort oder den Auftrag des Menschen abwarten.
 
+**Große Netze.** Feine Oberflächenstruktur (Wellen, Narbung) macht aus einem Teil schnell zehn Millionen Dreiecke und
+Hunderte MB. Dann den Körper glatt bauen und die Struktur als Formel daneben legen (`werkzeuge/struktur.py`:
+`<teil>.struktur.json` und `.struktur.u8`); das Cockpit zeigt sie als Shader, `pruefen.py` prüft den glatten Körper.
+Die Fassung mit echter Struktur entsteht nur zum Schneiden, auf Abruf (Schalter im Bauskript, z. B. `--druck`, nach
+`ausgabe/<version>/druck/`). Dateien ab `ablage.ab_mb` (100 MB) gehören nicht in einen synchronisierten Ordner:
+
+```
+uv run werkzeuge/ablage.py [--auslagern] [<datei>…]      # zeigt bzw. verschiebt sie in die Ablage, im Projekt bleibt ein Verweis
+uv run werkzeuge/ablage.py --zurueck <datei>…             # holt sie zurück
+```
+
+Die Ablage (`ablage.ordner` in den Einstellungen) spiegelt die Pfade des Hauptordners. Werkzeuge lesen und schreiben
+durch den Verweis; `schneiden.py` und die Druckschlange lagern große Ergebnisse selbst aus, im Bauskript
+`from ablage import auslagern`.
+
 ### 3. Selbst ansehen
 
 ```
@@ -68,16 +83,30 @@ uv run werkzeuge/render.py <projekt> <version> [-a schraeg,hinten] [-m ton,zebra
 Derselbe Viewer per Headless-Chrome, etwa 2 s je Bild; die Pfade der Bilder und eines Kontaktbogens werden ausgegeben
 (`projekte/<p>/cockpit/renders/`). Ansichtsnamen (`werkzeuge/cockpit/ansichten.json`) gelten für Cockpit, Bilder und
 Gespräch gleich: z oben, vorne = −y. Zebra prüft auf „fließend“: Streifen müssen ohne Knick und ohne Ringe durchlaufen;
-Ringe sind Dellen.
+Ringe sind Dellen. `--kamera '{"position":[…],"target":[…]}'` stellt einen genauen Blick ein.
+
+Das Cockpit lädt jedes STL als indiziertes Netz, das der Server einmal umwandelt (`werkzeuge/netz.py`, Cache unter
+`ablage.cache`) und nach einem Neubau schon vorab erzeugt: 10 Mio. Dreiecke in etwa 5 s statt 50 s. Kanten über 32°
+bleiben scharf. Ab 1 Mio. Dreiecken eines Teils gibt es keine Darstellung „Kanten“.
 
 ### 4. Prüfen
 
 ```
 uv run werkzeuge/pruefen.py <stl> --erwartet N [--wand 1.2] [--zeigen]
+uv run werkzeuge/pruefen.py <stl> --gegen <nachbar.stl>… [--spalt 0.3] [--nah 1.0]
 ```
 
 Dicht, Zahl der Körper, Durchbrüche (Genus; `--erwartet` = so viele sind gewollt), Wandstärke. `--zeigen` legt dünne
-Stellen als Marken ins Cockpit. Etwa 20 s.
+Stellen als Marken ins Cockpit. Etwa 20 s, 1 Mio. Dreiecke ~10 s / 1,4 GB.
+
+Wandstärke wird bis `--strahl` mm (30) gemessen, dickere Stellen zählen als „über 30“. Über 5 Mio. Dreiecken bricht die
+Prüfung ab, außer mit `--gross`; ein Wächter beendet sie, wenn sie mehr als `--speicher` GB (12) belegt. Große Netze
+besser glatt prüfen (siehe „Große Netze“) und den Einfluss der Struktur rechnen.
+
+`--gegen` prüft die Passung zu Nachbarteilen: Durchdringung (Volumen, Tiefe, Ort; immer ein Befund) und Spalt (kleinster
+Wert, 5 %, Median in der Passzone bis `--nah`). Mit `--spalt` ist jede engere Stelle ein Befund; Flächen, die aufliegen,
+zählen nicht. Beide Teile müssen in Einbaulage gebaut sein, ein Teil in Drucklage meldet Unsinn. Bei Gewinden zählt auch
+der Drehwinkel. Gemessen werden die Netze: grob geteilte Rundungen machen den Spalt kleiner als das Nennmaß.
 
 **Vor jeder Übergabe an den Menschen: ansehen und prüfen.**
 
@@ -131,6 +160,9 @@ mit Maßlinie `.ml` (Pfeile kommen von selbst), Hilfslinien `.hl`, Punkt `.pk`, 
 
 - Nur Maße abfragen, die man messen kann (Kante zu Kante). Mitten rechnet die Session.
 - Ein Blatt, das der Mensch offen haben könnte, nie überschreiben: geänderte Fassung unter neuer id anlegen, die alte löschen.
+- Bluetooth-Messschieber, die sich als Tastatur melden, gehen direkt: Taste am Gerät, der Wert landet im gewählten Feld
+  (sonst im ersten leeren) und es geht zum nächsten. Erkannt wird der schnelle Zeichenschwall (unter 90 ms je Zeichen,
+  mindestens drei Zeichen); die Leiste „Messschieber“ oben im Reiter zeigt den letzten Wert und was das Gerät gesendet hat.
 
 ### 8. Schneiden
 

@@ -360,11 +360,11 @@ wheels = [
 
 [[package]]
 name = "idna"
-version = "3.20"
+version = "3.21"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/f5/08/8eea9d4b8302028f3abb2c0813953f7aec26d33b7a8960ed760e65ff29fa/idna-3.20.tar.gz", hash = "sha256:a7db850025b95ded1eae8a46181a1a6c56c92c96f0e2b005d9ff8dc0210cab44", size = 216463, upload-time = "2026-09-17T14:11:04.752Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7b/f2/49de8a3ad60ecb57466235a74f9446cf644604ae187b9d8bde736ba95a62/idna-3.21.tar.gz", hash = "sha256:13c8b14853c5c336eaab526f3390817e9c8fcd8fa175abdd1a7480a5c94f99cb", size = 225738, upload-time = "2026-12-04T01:41:56.416Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/58/a2/bb081bab032533a855d44de1d56f8e8426114ff1ba5d1f07a438a0a654f8/idna-3.20-py3-none-any.whl", hash = "sha256:ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c", size = 69583, upload-time = "2026-09-17T14:11:03.168Z" },
+    { url = "https://files.pythonhosted.org/packages/1a/b2/3b613e8a32f9de30d202ae40031f4946248eb716797a3ecb4fc9d9610ef5/idna-3.21-py3-none-any.whl", hash = "sha256:387ab0bbea1ee7a196ea5b24eb007bad0242cc3127fe96713939942bc9e720d7", size = 69750, upload-time = "2026-12-04T01:41:55.252Z" },
 ]
 
 [[package]]
@@ -984,14 +984,14 @@ wheels = [
 
 [[package]]
 name = "trame-client"
-version = "4.1.4"
+version = "4.1.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "trame-common" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/01/dd/3ccc6562fc59b3a98f76c2705d8a34679d40b8009220f5408c36770d2876/trame_client-4.1.4.tar.gz", hash = "sha256:d615a6a624a8a4d8911869b25d4fa9c5a39c90a4457a091ae86a9bb33ea8c018", size = 553158, upload-time = "2026-10-06T21:42:14.808Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/00/f5/bbc1765601cc8651241345035ca2f4445b12afb682db053e760ea598d18b/trame_client-4.1.5.tar.gz", hash = "sha256:b517758a2ee797922f6805d8482035bbd4d01c90db96b7ee86af8dbac66d8131", size = 553546, upload-time = "2026-12-07T17:36:10.199Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c4/7f/dc3b12c0cde2523b72cea905e0fc421e50a4f5d0decea73175969c9f60e0/trame_client-4.1.4-py3-none-any.whl", hash = "sha256:6e1d3e20770f5852ac924d8494515700d9906085ecfcb788f0f504ce998be88f", size = 568271, upload-time = "2026-10-06T21:42:13.215Z" },
+    { url = "https://files.pythonhosted.org/packages/46/55/6b9631a6f474e56fe9d8b28abdb2172437597d566de4428bdb3b61eeb2cd/trame_client-4.1.5-py3-none-any.whl", hash = "sha256:b7c72572260f76071dbc8647b98b3464d273eae56740da74b7de0c8be980bd3b", size = 568621, upload-time = "2026-12-07T17:36:08.527Z" },
 ]
 
 [[package]]
@@ -1105,15 +1105,15 @@ wheels = [
 
 [[package]]
 name = "wslink"
-version = "2.6.0"
+version = "2.7.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
     { name = "msgpack" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/be/46/cb26a815db512b67dc6781ce389c26d923e560df938f7f1d4d8e5dec0f54/wslink-2.6.0.tar.gz", hash = "sha256:11e6f4a956a90487e31354fe0436edc850e052d9773ea1d14fc708660cb385da", size = 30260, upload-time = "2026-10-08T17:38:49.111Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ac/dd/154f76a454c76bae9407c997ae1edde3e941be96e66826019828ea0a3c3f/wslink-2.7.0.tar.gz", hash = "sha256:6de7468e1a729625545d0471c3ea939eff74086425b7583c9602b9889bce0ae6", size = 30408, upload-time = "2026-12-07T17:22:58.692Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a5/d1/c0bbb1ee6c46906cac7495a5c4eecbf41ae74b7973c287e19a6ed68abf9a/wslink-2.6.0-py3-none-any.whl", hash = "sha256:6edc7ea67c744094702f98857c9316f4805a44af91f6cc4aca69b782392e73d0", size = 37689, upload-time = "2026-10-08T17:38:47.863Z" },
+    { url = "https://files.pythonhosted.org/packages/c1/98/e1a95dbf60db036b86594edf43748f735e72231e3608415044eda53fd97c/wslink-2.7.0-py3-none-any.whl", hash = "sha256:1161f0f903eb7857c27d6b29bd2f2d9671f79797651693151cfe82ee3332d646", size = 37844, upload-time = "2026-12-07T17:22:57.387Z" },
 ]
 
 [[package]]

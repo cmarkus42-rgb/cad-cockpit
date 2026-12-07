@@ -185,6 +185,8 @@ input[type=checkbox]:focus-visible { outline: var(--stroke-md) solid var(--focus
 #info .nc-readout__label { font-size: 12px; line-height: 16px; }
 #info .nc-readout__value { font-size: 15px; line-height: 20px; }
 #info .nc-readout--active .nc-readout__value { color: var(--cyan-ink); }
+#info .nc-readout__value { font-variant-numeric: tabular-nums; }
+#info .zeiger .nc-readout__value { min-width: 20ch; }   /* „-123,4 -123,4 -123,4“ passt: Leiste springt nicht */
 
 /* Etikett (Klebeband) für die Seiten beim Vergleich */
 .vtitel { position: absolute; top: 84px; z-index: 1; pointer-events: none; padding: 2px var(--space-3); background: var(--ink); color: var(--ground);
@@ -304,6 +306,17 @@ svg [data-mass].fertig { color: var(--success-ink); }
 .mfeld input:focus { outline: none; border-color: var(--focus); box-shadow: var(--sunk), var(--signal); }
 .mfeld input.gesetzt { border-color: var(--success); }
 .mfeld .eh { color: var(--ink-muted); font: 600 12px var(--font-mono); }
+.mfeld.frisch input { animation: ms-blitz 900ms var(--ease-out); }
+@keyframes ms-blitz { 0% { background: var(--cyan); color: var(--well); } 100% { } }
+#ms-leiste { display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; column-gap: var(--space-2); align-items: baseline;
+  padding: var(--space-2) var(--space-3); background: var(--well); box-shadow: var(--sunk), inset 0 0 0 var(--stroke-md) var(--line); }
+#ms-leiste .name { color: var(--ink-muted); font: 600 12px/16px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+#ms-leiste .wert { justify-self: end; font: 700 24px/28px var(--font-mono); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+#ms-leiste.da .wert { color: var(--cyan-ink); }
+#ms-leiste .eh { color: var(--ink-muted); font: 600 12px var(--font-mono); }
+#ms-leiste .roh { grid-column: 1 / -1; color: var(--ink-muted); font: 500 11px/14px var(--font-mono); }
+#ms-leiste.frisch { animation: ms-blitz-leiste 900ms var(--ease-out); }
+@keyframes ms-blitz-leiste { 0% { box-shadow: var(--sunk), inset 0 0 0 var(--stroke-md) var(--cyan), 0 0 12px var(--cyan); } }
 [data-theme="day"] .mfeld input.gesetzt { border-color: var(--ink); background: var(--success-wash); }
 
 #skizze-gross { position: absolute; inset: var(--space-6); z-index: 5; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4);

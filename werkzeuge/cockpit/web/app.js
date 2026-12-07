@@ -146,6 +146,41 @@ function schichtLinien(m) {
   m.customProgramCacheKey = () => 'schicht';
   return m;
 }
+// Oberflächenstruktur ohne Netz (werkzeuge/struktur.py): Das STL ist glatt, daneben liegt die Formel. Gezeichnet als
+// Normalenstörung aus ihrem Gradienten, Stärke je Eckpunkt aus dem .netz. Gleiche Formel wie struktur.wellen_wert:
+// h = amp/√(n/2) · Σ (1 − 2√(sin²(kf_i·q + φ_i) + ε²)), Fläche um h nach innen -> Normale n + ∇h (tangential).
+// Annahme: Teile werden im Cockpit nicht gedreht (Modellmatrix = Einheit), Gradient also in Weltkoordinaten.
+function mitStruktur(mat, g) {
+  const st = g?.userData.struktur;
+  if (!st || st.art !== 'wellen' || !mat.isMeshStandardMaterial) return mat;
+  const n = st.f.length, vor = mat.onBeforeCompile, vorKey = mat.customProgramCacheKey;
+  const kf = st.k.map((k, i) => new THREE.Vector3(...k).multiplyScalar(st.f[i]));
+  mat.onBeforeCompile = (sh, r) => {
+    if (vor) vor.call(mat, sh, r);
+    Object.assign(sh.uniforms, { uKf: { value: kf }, uPh: { value: st.ph }, uAmp: { value: st.amp / Math.sqrt(n / 2) },
+      uEps: { value: st.eps }, uVersatz: { value: new THREE.Vector3(...(st.versatz || [0, 0, 0])) } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float staerke; varying float vSt; varying vec3 vObj;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSt = staerke; vObj = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        #define STRUKTUR_N ${n}
+        varying float vSt; varying vec3 vObj;
+        uniform vec3 uKf[STRUKTUR_N]; uniform float uPh[STRUKTUR_N]; uniform float uAmp; uniform float uEps; uniform vec3 uVersatz;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if (vSt > 0.002) {
+          vec3 q = vObj - uVersatz, gr = vec3(0.0);
+          for (int i = 0; i < STRUKTUR_N; i++) {
+            float a = dot(uKf[i], q) + uPh[i], sn = sin(a);
+            gr += (-2.0 * sn * cos(a) / sqrt(sn * sn + uEps * uEps)) * uKf[i];
+          }
+          gr *= uAmp * vSt;
+          float sicht = 1.0 - smoothstep(0.35, 0.8, length(fwidth(vObj)) / 1.8);   // feiner als ~2 Pixel: ausblenden
+          vec3 gv = (viewMatrix * vec4(gr, 0.0)).xyz;
+          normal = normalize(normal + (gv - normal * dot(gv, normal)) * sicht);
+        }`);
+  };
+  mat.customProgramCacheKey = () => (vorKey ? vorKey.call(mat) : '') + `|struktur${n}`;
+  return mat;
+}
 function farbMaterial(w) {
   const o = S.oberflaechen[w.ob] || {};
   return schichtLinien(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(w.farbe), roughness: o.roughness ?? 0.48, metalness: o.metalness ?? 0,
@@ -166,20 +201,59 @@ function material(seite, idx, datei) {
 }
 
 // ---------------------------------------------------------------- Laden
+// Der Server liefert jedes STL als indiziertes Netz (.netz, werkzeuge/netz.py): gemeinsame Eckpunkte, an Kanten über 32°
+// geteilt. Der Browser rechnet nur noch die Normalen. (Bis 07.12.2026: STL + toCreasedNormals, bei 10 Mio. Dreiecken 50 s.)
+// Fällt der Weg aus, wird das STL wie früher geladen; ab GROSS Dreiecken dann ohne geknickte Normalen.
+const GROSS = 1e6;                 // Dreiecke: ab hier keine Kanten-Darstellung, BVH erst bei Bedarf
+const CACHE_MB = 1500;             // Geometrien im Speicher des Browsers, die zuletzt gebrauchten bleiben
 const loader = new STLLoader();
 const cache = new Map();   // url -> geometry
 
-async function ladeGeometrie(projekt, pfad, mtime) {
-  const u = `/f/${encodeURIComponent(projekt)}/${pfad.split('/').map(encodeURIComponent).join('/')}?t=${mtime}`;
-  if (cache.has(u)) return cache.get(u);
-  const buf = await (await fetch(u)).arrayBuffer();
+function ausNetz(buf) {
+  const kopf = new DataView(buf, 0, 40);
+  if (String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== 'CNTZ' || ![1, 2].includes(kopf.getUint32(4, true))) throw new Error('kein .netz');
+  const nv = kopf.getUint32(8, true), ni = kopf.getUint32(12, true);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf, 40, nv * 3), 3));
+  g.setIndex(new THREE.BufferAttribute(new Uint32Array(buf, 40 + nv * 12, ni), 1));
+  // Version 2: Stärke der Oberflächenstruktur je Eckpunkt (werkzeuge/struktur.py)
+  if (kopf.getUint32(4, true) === 2) g.setAttribute('staerke', new THREE.BufferAttribute(new Uint8Array(buf, 40 + nv * 12 + ni * 4, nv), 1, true));
+  g.computeVertexNormals();
+  return g;
+}
+function ausStl(buf) {
   let g = loader.parse(buf);
   g.deleteAttribute('normal');
-  g = toCreasedNormals(g, THREE.MathUtils.degToRad(32));
+  if (g.attributes.position.count / 3 < GROSS) g = toCreasedNormals(g, THREE.MathUtils.degToRad(32));
+  else g.computeVertexNormals();
+  return g;
+}
+const dreiecke = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+const bytes = g => Object.values(g.attributes).reduce((s, a) => s + a.array.byteLength, g.index ? g.index.array.byteLength : 0);
+function bvh(g) { if (!g.boundsTree) g.computeBoundsTree(); }
+
+async function ladeGeometrie(projekt, pfad, mtime, struktur) {
+  const weg = `${encodeURIComponent(projekt)}/${pfad.split('/').map(encodeURIComponent).join('/')}?t=${mtime}`;
+  if (cache.has(weg)) { const g = cache.get(weg); cache.delete(weg); cache.set(weg, g); return g; }
+  let g;
+  try {
+    const r = await fetch('/netz/' + weg);
+    if (!r.ok) throw new Error(r.status);
+    g = ausNetz(await r.arrayBuffer());
+  } catch (e) {
+    console.warn('netz', pfad, e);
+    g = ausStl(await (await fetch('/f/' + weg)).arrayBuffer());
+  }
   g.computeBoundingBox(); g.computeBoundingSphere();
-  g.computeBoundsTree();
-  cache.set(u, g);
-  if (cache.size > 80) cache.delete(cache.keys().next().value);
+  if (struktur && g.attributes.staerke) {
+    const sp = pfad.replace(/[^/]+$/, struktur);
+    try { g.userData.struktur = await (await fetch(`/f/${encodeURIComponent(projekt)}/${sp.split('/').map(encodeURIComponent).join('/')}?t=${mtime}`)).json(); } catch {}
+  }
+  // Große Netze: Suchbaum für Zeiger und Marken erst später (spart beim Laden ~4 s); im Bild für die Session gar nicht
+  if (!NURBILD) { if (dreiecke(g) < GROSS) bvh(g); else setTimeout(() => bvh(g), 1500); }
+  cache.set(weg, g);
+  let summe = 0;
+  for (const [k, w] of [...cache].reverse()) { summe += bytes(w); if (summe > CACHE_MB * 1e6 && k !== weg) cache.delete(k); }
   return g;
 }
 
@@ -192,13 +266,13 @@ async function ladeSeite(seite) {
   const lauf = ++ladeLauf[seite];
   const neu = new THREE.Group();
   if (v) {
-    const geos = await Promise.all(v.dateien.map(d => ladeGeometrie(S.projekt, `${v.pfad}/${d.name}`, d.mtime)));
+    const geos = await Promise.all(v.dateien.map(d => ladeGeometrie(S.projekt, `${v.pfad}/${d.name}`, d.mtime, d.struktur)));
     if (lauf !== ladeLauf[seite]) return;   // inzwischen wurde etwas anderes geladen
     // Farbe: größte Datei (Hauptkörper) immer Farbe 0, die übrigen der Reihe nach
     const rang = v.dateien.map((d, i) => i).sort((x, y) => v.dateien[y].groesse - v.dateien[x].groesse);
     v.dateien.forEach((d, i) => {
       const g = geos[i]; i = rang.indexOf(i);
-      const m = new THREE.Mesh(g, material(seite, i, d.name));
+      const m = new THREE.Mesh(g, mitStruktur(material(seite, i, d.name), g));
       const innen = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: SCHNITTFARBE, side: THREE.BackSide }));
       m.userData = { datei: d.name, pfad: `${v.pfad}/${d.name}`, idx: i, innen };
       m.add(innen);
@@ -225,11 +299,13 @@ function wendeAn() {
     grp.visible = !!S[seite];
     for (const m of grp.children) {
       m.visible = S.teile.has(m.userData.datei);
-      const alt = m.material; m.material = material(seite, m.userData.idx, m.userData.datei); alt.dispose();
+      const alt = m.material; m.material = mitStruktur(material(seite, m.userData.idx, m.userData.datei), m.geometry); alt.dispose();
       const ghost = seite === 'B' && S.art === 'ueber';
       m.userData.innen.visible = !ghost;
       for (const mat of [m.material, m.userData.innen.material]) { mat.clippingPlanes = S.schnitt.achse ? [ebene] : []; mat.needsUpdate = true; }
-      if (S.modus === 'kanten' && !ghost) {
+      const zuGross = dreiecke(m.geometry) >= GROSS;
+      if (S.modus === 'kanten' && !ghost && zuGross) status(T('Kanten bei sehr großen Netzen aus ({0})', m.userData.datei), true);
+      if (S.modus === 'kanten' && !ghost && !zuGross) {
         if (!m.userData.kanten) {
           m.userData.kanten = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 28), new THREE.LineBasicMaterial({ color: 0x1a1a1a }));
           m.add(m.userData.kanten);
@@ -246,8 +322,10 @@ function wendeAn() {
 }
 
 function box(grp) {
+  // Hüllquader aus dem fertigen boundingBox der Geometrie (Teile werden nicht gedreht). Bis 07.12.2026 „genau“
+  // (expandByObject(m, true)): lief bei jedem Bild durch alle Eckpunkte, bei 5 Mio. Punkten ~1 s je Bild.
   const b = new THREE.Box3();
-  for (const m of grp.children) if (m.visible) b.expandByObject(m, true);
+  for (const m of grp.children) if (m.visible) b.expandByObject(m);
   if (b.isEmpty()) for (const m of grp.children) b.expandByObject(m);
   return b;
 }
@@ -486,6 +564,7 @@ function treffer(ev) {
   ray.setFromCamera(new THREE.Vector2((x - vp.x) / vp.w * 2 - 1, -(y / vp.h) * 2 + 1), kamera);
   const grp = vp.seite === 'B' ? gB : gA;
   const ziele = grp.children.filter(m => m.visible);
+  ziele.forEach(m => bvh(m.geometry));
   const hits = ray.intersectObjects(ziele, false).filter(h => !S.schnitt.achse || ebene.distanceToPoint(h.point) >= -1e-3);
   return { px: [x, y], vp, hit: hits[0] || null };
 }
@@ -544,6 +623,7 @@ canvas.addEventListener('pointerup', ev => {
 
 let schwebeZeit = 0;
 function schwebe(ev) {
+  if (ev.buttons) return;                 // beim Drehen und Schieben keine Zeigersuche
   const jetzt = performance.now(); if (jetzt - schwebeZeit < 40) return; schwebeZeit = jetzt;
   const t = treffer(ev);
   S.hover = t.hit ? t.hit.point : null; zeigeInfo();
@@ -700,9 +780,9 @@ function zeigeInfo() {
   const s = b.getSize(new THREE.Vector3());
   anzeige('Version', S.A || S.B);
   anzeige('B × T × H  mm', `${fmt(s.x)} × ${fmt(s.y)} × ${fmt(s.z)}`);
-  const sum = druckSumme();
-  if (sum.n) anzeige(sum.fertig ? 'Druck  geschnitten' : 'Druck  ~ Faustregel', `${dauer(sum.sek)} · ${fmt(sum.g, 0)} g`);
-  if (S.hover) anzeige('Zeiger  x y z', `${fmt(S.hover.x)}  ${fmt(S.hover.y)}  ${fmt(S.hover.z)}`, true);
+  // Druckwerte stehen im Reiter „Druck“; hier steht immer die Zeigerkachel (feste Breite, die Leiste springt nicht)
+  anzeige('Zeiger  x y z', S.hover ? `${fmt(S.hover.x)}  ${fmt(S.hover.y)}  ${fmt(S.hover.z)}` : '—', !!S.hover);
+  el.lastChild.classList.add('zeiger');
 }
 
 async function waehleA(name, { kameraHalten = true } = {}) {
@@ -738,14 +818,15 @@ const entwurf = {};          // nicht abgeschickte Eingaben je Blatt, überlebt 
 function zahl(t) { const v = parseFloat(String(t).replace(',', '.')); return isFinite(v) ? v : null; }
 function zeigeMessen() {
   const el = $('#p-messen'); el.innerHTML = '';
+  el.appendChild(msLeiste());
   const liste = S.info.messen || [];
   const offen = liste.filter(b => !b.eingetragen);
   $('#messen-zahl').hidden = !offen.length; $('#messen-zahl').textContent = offen.length;
-  if (!liste.length) { el.innerHTML = '<p class="hinweis">Kein Messblatt. Wenn die Session Maße braucht, erscheint hier eine Skizze mit Feldern.</p>'; return; }
+  if (!liste.length) { el.insertAdjacentHTML('beforeend', '<p class="hinweis">Kein Messblatt. Wenn die Session Maße braucht, erscheint hier eine Skizze mit Feldern.</p>'); return; }
   for (const b of [...offen, ...liste.filter(b => b.eingetragen)]) el.appendChild(messblatt(b));
 }
 function messblatt(b) {
-  const d = document.createElement('div'); d.className = 'mblatt' + (b.eingetragen ? '' : ' offen');
+  const d = document.createElement('div'); d.className = 'mblatt' + (b.eingetragen ? '' : ' offen'); d.dataset.blatt = b.id;
   const e = entwurf[b.id] ||= {};
   d.innerHTML = `<div class="kopf"><span></span><span class="zeit">${(b.erstellt || '').replace('T', ' ').slice(5, 16)}</span></div>
     <div class="wozu"></div><div class="skizze" title="Klick: groß">${b.skizze || ''}</div><div class="felder"></div>`;
@@ -774,7 +855,7 @@ function messblatt(b) {
     const i = f.querySelector('input'); i.dataset.key = m.key;
     i.value = e[m.key] ?? (m.wert != null ? komma(m.wert) : '');
     i.classList.toggle('gesetzt', zahl(i.value) !== null);
-    i.onfocus = () => fokus(m.key);
+    i.onfocus = () => { fokus(m.key); MS.letzt = { blatt: b.id, key: m.key }; };
     i.onblur = () => setTimeout(() => { if (!d.contains(document.activeElement)) fokus(null); }, 50);
     i.oninput = () => { e[m.key] = i.value; i.classList.toggle('gesetzt', zahl(i.value) !== null); markiereFertig(); };
     i.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); (inputs[n + 1] || d.querySelector('button.haupt')).focus(); } };
@@ -810,6 +891,66 @@ function messblatt(b) {
   d.append(notiz, knopf);
   if (b.eingetragen) { const t = document.createElement('div'); t.className = 'erledigt'; t.textContent = `eingetragen ${b.eingetragen.replace('T', ' ').slice(5, 16)}`; d.appendChild(t); }
   return d;
+}
+
+// ---------------------------------------------------------------- Messschieber (Bluetooth, meldet sich als Tastatur)
+// Er tippt den Wert in wenigen Millisekunden, meist mit Enter oder Tab danach. Ein solcher Schwall gilt als Messwert:
+// er landet im aktiven Feld des Messblatts, sonst im zuletzt gewählten, sonst im ersten leeren; danach geht es zum nächsten Feld.
+// Gelesen werden die physischen Tasten (e.code): im deutschen Layout käme das Minus sonst als „ß“ an.
+const MS = { buf: [], gaps: [], t: -1e9, letzt: null, wert: null, roh: '', ms: 0, zeit: null, uhr: null };
+const MS_GAP = 90;           // ms zwischen zwei Zeichen; schneller tippt kein Mensch drei Zeichen am Stück
+const msZeichen = c => /^(Digit|Numpad)\d$/.test(c) ? c.slice(-1) : ['Period', 'NumpadDecimal', 'Comma'].includes(c) ? '.' : ['Minus', 'NumpadSubtract'].includes(c) ? '-' : null;
+addEventListener('keydown', ev => {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const z = msZeichen(ev.code), jetzt = ev.timeStamp;
+  if (z) {
+    if (jetzt - MS.t > MS_GAP) { MS.buf = []; MS.gaps = []; } else MS.gaps.push(jetzt - MS.t);
+    MS.buf.push(z); MS.t = jetzt;
+    clearTimeout(MS.uhr); MS.uhr = setTimeout(() => msFertig(''), MS_GAP * 2);
+    return;
+  }
+  if (['Enter', 'NumpadEnter', 'Tab'].includes(ev.code) && MS.buf.length && jetzt - MS.t < MS_GAP) {
+    clearTimeout(MS.uhr); MS.gaps.push(jetzt - MS.t);
+    if (msFertig(ev.code === 'Tab' ? ' ⇥' : ' ⏎')) { ev.preventDefault(); ev.stopImmediatePropagation(); }
+  }
+}, true);
+function msZiel() {
+  const a = document.activeElement;
+  if (a?.matches('.mfeld input')) return a;
+  if (a?.matches('input, textarea, select, [contenteditable="true"]')) return undefined;   // fremdes Feld: dort tippt er wie eine Tastatur
+  const p = $('#p-messen'), l = MS.letzt;
+  return (l && p.querySelector(`.mblatt[data-blatt="${CSS.escape(l.blatt)}"] .mfeld[data-key="${CSS.escape(l.key)}"] input`))
+    || p.querySelector('.mblatt.offen .mfeld input:not(.gesetzt)') || null;
+}
+function msFertig(ende) {
+  const roh = MS.buf.join(''), gaps = MS.gaps; MS.buf = []; MS.gaps = [];
+  if (roh.length < 3 || !gaps.length || Math.max(...gaps) >= MS_GAP) return false;
+  const v = zahl(roh); if (v === null) return false;
+  const ziel = msZiel(); if (ziel === undefined) return false;
+  Object.assign(MS, { wert: v, roh: roh + ende, ms: Math.round(Math.max(...gaps)), zeit: new Date() });
+  if (ziel) {
+    if ($('#p-messen').hidden) zeigeReiter('messen');
+    ziel.value = komma(v); ziel.dispatchEvent(new Event('input'));
+    const f = ziel.closest('.mfeld'); f.classList.remove('frisch'); void f.offsetWidth; f.classList.add('frisch');
+    const blatt = ziel.closest('.mblatt'), alle = [...blatt.querySelectorAll('.mfeld input')], nach = alle[alle.indexOf(ziel) + 1];
+    if (nach) nach.focus(); else { blatt.querySelector('button.haupt')?.focus(); MS.letzt = null; }
+    status(T('Messschieber: {0} mm in {1}', komma(v), ziel.dataset.key.toUpperCase()), true);
+  } else status(T('Messschieber: {0} mm, kein offenes Feld', komma(v)), true);
+  msAnzeige(true);
+  return true;
+}
+function msLeiste() {
+  const d = document.createElement('div'); d.id = 'ms-leiste';
+  d.title = 'Bluetooth-Messschieber: Taste am Gerät drücken. Der Wert geht ins gewählte Feld, dann weiter zum nächsten.';
+  d.innerHTML = '<span class="name">Messschieber</span><span class="wert"></span><span class="eh">mm</span><span class="roh"></span>';
+  requestAnimationFrame(() => msAnzeige(false)); return d;
+}
+function msAnzeige(neu) {
+  const d = $('#ms-leiste'); if (!d) return;
+  d.classList.toggle('da', !!MS.zeit);
+  d.querySelector('.wert').textContent = MS.wert != null ? komma(MS.wert) : '–';
+  d.querySelector('.roh').textContent = MS.zeit ? `${MS.roh} · ${MS.ms} ms · ${MS.zeit.toTimeString().slice(0, 8)}` : T('Taste am Messschieber drücken');
+  if (neu) { d.classList.remove('frisch'); void d.offsetWidth; d.classList.add('frisch'); }
 }
 
 function zeigeVerlauf() {
@@ -949,7 +1090,7 @@ klappeBlick(ls.get('blickZu', false));
 addEventListener('keydown', e => {
   if (e.target.matches('input, textarea, select')) return;
   const w = { 1: 'drehen', 2: 'punkt', 3: 'linie', 4: 'mass' }[e.key];
-  if (w) { setzeWerkzeug(w); schliesseKreis(); }
+  if (w) { const t = e.timeStamp; setTimeout(() => { if (MS.t <= t) { setzeWerkzeug(w); schliesseKreis(); } }, MS_GAP + 10); }   // tippt der Messschieber weiter, war es kein Kürzel
   if (e.key === 'f') einpassen();
   if (e.key === 'z') { S.modus = S.modus === 'zebra' ? 'ton' : 'zebra'; setzeSeg('#modus', S.modus); wendeAn(); }
   if (e.key === 'Escape' && !$('#kreis').hidden) { schliesseKreis(); return; }
@@ -1393,7 +1534,7 @@ async function holeDruck(neu) {
       if (!neu && S.druck[pf]?.status === 'ok') continue;
       try { S.druck[pf] = await (await fetch(`/api/druck/${encodeURIComponent(S.projekt)}/${pf.split('/').map(encodeURIComponent).join('/')}`)).json(); } catch {}
     }
-    druckHolen = null; zeigeDruck(true); zeigeInfo();
+    druckHolen = null; zeigeDruck(true);
   })();
   return druckHolen;
 }

@@ -60,6 +60,21 @@ cadquery → mesh boolean (manifold). Output is STL. The cockpit reloads by itse
 
 No new version on your own assumption: wait for the human's answer or request first.
 
+**Large meshes.** Fine surface texture (waves, grain) quickly turns a part into ten million triangles and hundreds of MB.
+Then build the body smooth and put the texture next to it as a formula (`werkzeuge/struktur.py`:
+`<part>.struktur.json` and `.struktur.u8`); the cockpit draws it as a shader, `pruefen.py` checks the smooth body. The
+version with real texture is built only for slicing, on demand (a switch in the build script, e.g. `--druck`, into
+`ausgabe/<version>/druck/`). Files from `ablage.ab_mb` (100 MB) on do not belong in a synced folder:
+
+```
+uv run werkzeuge/ablage.py [--auslagern] [<file>…]      # lists or moves them to the store, a link stays in the project
+uv run werkzeuge/ablage.py --zurueck <file>…             # brings them back
+```
+
+The store (`ablage.ordner` in the settings) mirrors the paths below the main folder. Tools read and write through the
+link; `schneiden.py` and the print queue move large results there themselves, in a build script use
+`from ablage import auslagern`.
+
 ### 3. Look at it yourself
 
 ```
@@ -71,15 +86,31 @@ The same viewer through headless Chrome, about 2 s per image; the paths of the i
 (`projekte/<p>/cockpit/renders/`). View names (`werkzeuge/cockpit/ansichten.json`: `schraeg` oblique, `vorne` front,
 `hinten` back, `links`, `rechts`, `oben` top …) are the same for cockpit, images and conversation: z up, front = −y.
 Zebra checks for “flowing” surfaces: stripes must run without kinks and without rings; rings are dents.
+`--kamera '{"position":[…],"target":[…]}'` sets an exact view.
+
+The cockpit loads every STL as an indexed mesh that the server converts once (`werkzeuge/netz.py`, cache in
+`ablage.cache`) and prepares right after a rebuild: 10 million triangles in about 5 s instead of 50 s. Edges over 32°
+stay sharp. From 1 million triangles in one part on, the “Kanten” (edges) display is off.
 
 ### 4. Check
 
 ```
 uv run werkzeuge/pruefen.py <stl> --erwartet N [--wand 1.2] [--zeigen]
+uv run werkzeuge/pruefen.py <stl> --gegen <neighbour.stl>… [--spalt 0.3] [--nah 1.0]
 ```
 
 Watertight, number of bodies, through-holes (genus; `--erwartet` = that many are intended), wall thickness. `--zeigen`
-puts thin spots into the cockpit as marks. About 20 s.
+puts thin spots into the cockpit as marks. About 20 s, 1 million triangles ~10 s / 1.4 GB.
+
+Wall thickness is measured up to `--strahl` mm (30); thicker spots count as “over 30”. Above 5 million triangles the check
+stops unless `--gross` is given; a watchdog ends it when it uses more than `--speicher` GB (12). Check large meshes
+smooth instead (see “Large meshes”) and calculate the effect of the texture.
+
+`--gegen` checks the fit against neighbouring parts: interpenetration (volume, depth, location; always a finding) and
+clearance (smallest value, 5 %, median within the fit zone up to `--nah`). With `--spalt` every tighter spot is a finding;
+faces that rest on each other do not count. Both parts must be built in their assembled position; a part in print
+orientation reports nonsense. For threads the rotation angle matters too. The meshes are measured: coarsely faceted
+curves make the clearance smaller than the nominal value.
 
 **Before every hand-over to the human: look and check.**
 
@@ -133,6 +164,9 @@ with dimension line `.ml` (arrows are added), extension lines `.hl`, point `.pk`
 
 - Ask only for dimensions that can be measured (edge to edge). The session computes centres.
 - Never overwrite a sheet the human might have open: create the changed version under a new id, delete the old one.
+- Bluetooth calipers that pair as a keyboard work directly: press the button on the device, the value goes into the selected
+  field (otherwise the first empty one) and focus moves to the next. Detection is by the fast burst of keys (under 90 ms per key,
+  at least three keys); the “Caliper” bar at the top of the tab shows the last value and what the device sent.
 
 ### 8. Slice
 

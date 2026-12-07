@@ -7,7 +7,7 @@ Start (aus dem Ordner "CAD & 3D Printing"):
 Nur Standardbibliothek. Liest projekte/<name>/ausgabe/**.stl, PROJEKT.md,
 schreibt Rückmeldungen nach projekte/<name>/cockpit/feedback/.
 """
-import argparse, base64, json, mimetypes, queue, re, subprocess, sys, tempfile, threading, time, urllib.parse, zipfile
+import argparse, base64, hashlib, json, mimetypes, os, queue, re, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, zipfile
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -23,6 +23,7 @@ FILAMENTE = HIER / "filamente.json"
 BIBLIOTHEK = HIER / "bibliothek" / "spoolmandb.json"
 DRUCK_CACHE = HIER / "cache" / "druck.json"
 SCHNEIDEN = HIER.parent / "schneiden.py"
+NETZ = HIER.parent / "netz.py"
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("model/stl", ".stl")
 
@@ -52,11 +53,16 @@ def versionen(p: Path):
             "name": name,
             "pfad": str(d.relative_to(p)),
             "mtime": max(f.stat().st_mtime for f in dateien),
-            "dateien": [{"name": f.name, "groesse": f.stat().st_size, "mtime": f.stat().st_mtime} for f in dateien],
+            "dateien": [{"name": f.name, "groesse": f.stat().st_size, "mtime": f.stat().st_mtime,
+                         **({"struktur": f.name.removesuffix(".stl") + ".struktur.json"}
+                            if f.with_name(f.name.removesuffix(".stl") + ".struktur.json").is_file() else {})}
+                        for f in dateien],
             "bilder": sorted(f.name for f in d.glob("*.png")),
         })
     for d in sorted((d for d in aus.iterdir() if d.is_dir()), key=lambda d: nat(d.name)):
         eintrag(d.name, d)
+        if (d / "druck").is_dir():                 # Druckfassung (echte Struktur, nur zum Schneiden) als eigene Version
+            eintrag(f"{d.name}/druck", d / "druck")
     eintrag("(ausgabe)", aus)
     return erg
 
@@ -88,6 +94,17 @@ def messen_liste(p: Path):
             d["id"] = f.stem
             erg.append(d)
     return erg
+
+
+def erlaubt(f: Path, basis: Path):
+    """Liegt f unter basis? Ein Verweis (Symlink) darf in die Ablage für große Dateien zeigen (ein.ablage())."""
+    try:
+        if not f.absolute().is_relative_to(basis.absolute()) or ".." in f.parts:
+            return False
+        ziel = f.resolve()
+        return ziel.is_relative_to(basis.resolve()) or bool(ein.ablage() and ziel.is_relative_to(ein.ablage().resolve()))
+    except Exception:
+        return False
 
 
 def lies_json(f: Path):
@@ -150,6 +167,24 @@ class Beobachter(threading.Thread):
         self.sperre = threading.Lock()
         self.stand = self.schnappschuss()
 
+    @staticmethod
+    def stl_in(ordner, rel, s, proj):
+        """STL unter ordner (rekursiv) mit Änderungszeit und Größe; ein stat je Datei (scandir), folgt Verweisen."""
+        try:
+            it = os.scandir(ordner)
+        except OSError:
+            return
+        with it:
+            for e in it:
+                try:
+                    if e.is_dir():
+                        Beobachter.stl_in(e.path, f"{rel}/{e.name}", s, proj)
+                    elif e.name.lower().endswith(".stl"):
+                        st = e.stat()
+                        s[("stl", proj, f"{rel}/{e.name}")] = (st.st_mtime, st.st_size)
+                except OSError:
+                    pass
+
     def schnappschuss(self):
         s = {}
         if not PROJEKTE.is_dir():
@@ -157,11 +192,7 @@ class Beobachter(threading.Thread):
         for p in PROJEKTE.iterdir():
             if not p.is_dir():
                 continue
-            for f in (p / "ausgabe").rglob("*.stl") if (p / "ausgabe").is_dir() else []:
-                try:
-                    s[("stl", p.name, str(f.relative_to(p)))] = (f.stat().st_mtime, f.stat().st_size)
-                except FileNotFoundError:
-                    pass
+            self.stl_in(p / "ausgabe", "ausgabe", s, p.name)
             for f in (p / "cockpit" / "messen").glob("*.json") if (p / "cockpit" / "messen").is_dir() else []:
                 s[("messen", p.name, f.name)] = (f.stat().st_mtime, f.stat().st_size)
             for typ, f in (("ansicht", p / "cockpit" / "ansicht.json"), ("blatt", blatt_pfad(p))):
@@ -171,7 +202,7 @@ class Beobachter(threading.Thread):
 
     def run(self):
         while True:
-            time.sleep(0.8)
+            time.sleep(1.0)
             neu = self.schnappschuss()
             geaendert = {k for k in neu if self.stand.get(k) != neu[k]} | (set(self.stand) - set(neu))
             if geaendert:
@@ -182,6 +213,8 @@ class Beobachter(threading.Thread):
                     continue
                 self.stand = neu2
                 for typ, proj, pfad in geaendert:
+                    if typ == "stl" and (typ, proj, pfad) in neu2:
+                        NETZE.vorab(PROJEKTE / proj / pfad)     # schon umwandeln, bevor der Browser fragt
                     self.senden({"typ": typ, "projekt": proj, "pfad": pfad})
             else:
                 self.stand = neu
@@ -193,6 +226,72 @@ class Beobachter(threading.Thread):
                 q.append(daten)
 
 
+class Netze:
+    """Indizierte Netze (.netz, siehe werkzeuge/netz.py) im Cache außerhalb des Projektordners.
+    Schlüssel: Pfad, Änderungszeit und Größe der STL; eine geänderte STL bekommt also eine neue Datei.
+    Umgewandelt wird in einem eigenen Prozess (numpy), höchstens zwei gleichzeitig."""
+    def __init__(self):
+        self.ordner = ein.cache() / "netze"
+        self.sperre = threading.Lock()
+        self.laeuft = {}                       # ziel -> Event
+        self.plaetze = threading.Semaphore(2)
+
+    def ziel(self, stl: Path):
+        st = stl.stat()
+        u8 = stl.parent / (stl.name.removesuffix(".stl") + ".struktur.u8")     # Struktur gehört zum Netz (struktur.py)
+        zus = f"|{u8.stat().st_mtime_ns}" if u8.is_file() else ""
+        h = hashlib.sha1(f"{stl.resolve()}|{st.st_mtime_ns}|{st.st_size}{zus}".encode()).hexdigest()[:20]
+        return self.ordner / f"{h}.netz", hashlib.sha1(str(stl.resolve()).encode()).hexdigest()[:10]
+
+    def hole(self, stl: Path):
+        """Pfad der .netz-Datei zur STL; wandelt bei Bedarf um (wartet darauf). None bei Fehler."""
+        ziel, _ = self.ziel(stl)
+        if ziel.exists():
+            return ziel
+        with self.sperre:
+            ev = self.laeuft.get(ziel)
+            selbst = ev is None
+            if selbst:
+                ev = self.laeuft[ziel] = threading.Event()
+        if not selbst:
+            ev.wait(900)
+            return ziel if ziel.exists() else None
+        try:
+            with self.plaetze:
+                self.ordner.mkdir(parents=True, exist_ok=True)
+                r = subprocess.run([sys.executable, str(NETZ), str(stl), str(ziel)], capture_output=True, text=True, timeout=900)
+                if r.returncode:
+                    print(f"netz: {stl.name}: {r.stderr[-400:]}", file=sys.stderr, flush=True)
+            self.aufraeumen(stl, ziel)
+        finally:
+            with self.sperre:
+                self.laeuft.pop(ziel, None)
+            ev.set()
+        return ziel if ziel.exists() else None
+
+    def vorab(self, stl: Path):
+        threading.Thread(target=lambda: self.hole(stl) if stl.is_file() else None, daemon=True).start()
+
+    def aufraeumen(self, stl, behalten):
+        """Ältere Fassungen derselben STL löschen (Merkdatei je Pfad), dazu den Cache auf CACHE_GB begrenzen."""
+        _, kennung = self.ziel(stl)
+        merk = self.ordner / f"{kennung}.letzte"
+        try:
+            alt = merk.read_text().strip() if merk.exists() else ""
+            if alt and alt != behalten.name:
+                (self.ordner / alt).unlink(missing_ok=True)
+            merk.write_text(behalten.name)
+            dateien = sorted(self.ordner.glob("*.netz"), key=lambda f: f.stat().st_atime, reverse=True)
+            summe = 0
+            for f in dateien:
+                summe += f.stat().st_size
+                if summe > float(ein.E["cockpit"].get("cache_gb", 8)) * 1e9 and f != behalten:
+                    f.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+NETZE = Netze()
 BEOB = Beobachter()
 DRUCK = Druckwerte()
 
@@ -208,6 +307,7 @@ Modelle:   projekte/<p>/ausgabe/<version>/*.stl, gebaut von projekte/<p>/skripte
 Ansehen:   uv run werkzeuge/render.py <p> <version> [-a schraeg,hinten] [-m ton,zebra] [--schnitt x:0] [--vergleich v1]
            -> Bilder unter projekte/<p>/cockpit/renders/, Pfade werden ausgegeben
 Prüfen:    uv run werkzeuge/pruefen.py <stl> --erwartet N [--zeigen]      dicht, Durchbrüche, Wandstärke
+           uv run werkzeuge/pruefen.py <stl> --gegen <nachbar.stl>… [--spalt 0.3]   Durchdringung und Spalt in Einbaulage
 Zeigen:    coop zeigen cad-cockpit --ref "modell:<p>/<version>?teile=a,b&blick=schraeg&modus=zebra&schnitt=x:0"
            uv run werkzeuge/zeigen.py <p> <version> --ansicht hinten --notiz "…" --punkt x,y,z:Text [--teile a,b]
 Messblatt: projekte/<p>/cockpit/messen/<id>.json anlegen (Aufbau: ARBEITSWEISE.md, Abschnitt 7)
@@ -249,21 +349,32 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
-    def datei(self, f: Path, basis: Path):
-        try:
-            f = f.resolve()
-            f.relative_to(basis.resolve())
-        except Exception:
+    def datei(self, f: Path, basis: Path, typ=None):
+        """Liefert f aus, wenn es unter basis liegt (oder über einen Verweis in der Ablage für große Dateien).
+        In Blöcken statt ganz in den Speicher; ETag aus Änderungszeit und Größe, der Browser fragt nur nach."""
+        if not erlaubt(f, basis):
             return self.json({"fehler": "pfad"}, 403)
+        f = f.resolve()
         if not f.is_file():
             return self.json({"fehler": "nicht gefunden"}, 404)
-        b = f.read_bytes()
+        st = f.stat()
+        etag = f'"{st.st_mtime_ns:x}-{st.st_size:x}"'
+        if self.headers.get("If-None-Match") == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.end_headers()
+            return
         self.send_response(200)
-        self.send_header("Content-Type", mimetypes.guess_type(f.name)[0] or "application/octet-stream")
-        self.send_header("Content-Length", str(len(b)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Type", typ or mimetypes.guess_type(f.name)[0] or "application/octet-stream")
+        self.send_header("Content-Length", str(st.st_size))
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("ETag", etag)
         self.end_headers()
-        self.wfile.write(b)
+        try:
+            with open(f, "rb") as q:
+                shutil.copyfileobj(q, self.wfile, 4 << 20)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def projekt(self, name):
         p = (PROJEKTE / name).resolve()
@@ -280,6 +391,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.text(hilfe(self.server.server_address[1]))
         if teile[0] == "api":
             return self.api_get(teile[1:])
+        if teile[0] == "netz" and len(teile) >= 3:
+            p = self.projekt(teile[1])
+            f = p.joinpath(*teile[2:]) if p else None
+            if not f or f.suffix.lower() != ".stl" or not erlaubt(f, p) or not f.is_file():
+                return self.json({"fehler": "datei"}, 404)
+            z = NETZE.hole(f.resolve())
+            if not z:
+                return self.json({"fehler": "umwandeln"}, 500)
+            return self.datei(z, z.parent, "application/octet-stream")
         if teile[0] == "f" and len(teile) >= 3:
             p = self.projekt(teile[1])
             if not p:
@@ -308,8 +428,8 @@ class Handler(BaseHTTPRequestHandler):
         if len(t) >= 3 and t[0] == "druck":
             # /api/druck/<projekt>/<pfad zur stl im projekt>
             p = self.projekt(t[1])
-            f = p.joinpath(*t[2:]).resolve() if p else None
-            if not f or f.suffix.lower() != ".stl" or not f.is_file() or p.resolve() not in f.parents:
+            f = p.joinpath(*t[2:]) if p else None
+            if not f or f.suffix.lower() != ".stl" or not erlaubt(f, p) or not f.is_file():
                 return self.json({"status": "fehler", "text": "datei"}, 404)
             return self.json(DRUCK.frage(f))
         if len(t) == 2 and t[0] == "projekt":

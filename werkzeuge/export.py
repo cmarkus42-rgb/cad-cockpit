@@ -22,7 +22,7 @@ BEISPIEL = "projekte/beispiel-kabelhalter"
 # Dateien und Ordner, die unverändert mitgehen
 EIN = ["LICENSE", "NOTICE", "README.md", "README.de.md", "ARBEITSWEISE.md", "ARBEITSWEISE.en.md", "AGENTS.md",
        "einstellungen.vorlage.toml", ".python-version", "doku",
-       "werkzeuge/einstellungen.py", "werkzeuge/pruefen.py", "werkzeuge/render.py", "werkzeuge/zeigen.py",
+       "werkzeuge/einstellungen.py", "werkzeuge/pruefen.py", "werkzeuge/netz.py", "werkzeuge/ablage.py", "werkzeuge/struktur.py", "werkzeuge/render.py", "werkzeuge/zeigen.py",
        "werkzeuge/schneiden.py", "werkzeuge/schneiden_mehr.py", "werkzeuge/export.py", "werkzeuge/lizenzen",
        "werkzeuge/cockpit", "werkzeuge/druckschlange", "werkzeuge/extern/support-fins",
        f"{BEISPIEL}/PROJEKT.md", f"{BEISPIEL}/skripte", f"{BEISPIEL}/ausgabe", f"{BEISPIEL}/cockpit/messen"]

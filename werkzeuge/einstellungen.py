@@ -25,7 +25,8 @@ VORGABE = {
         "platte": "Textured PEI Plate",
     },
     "drucker": {"moonraker": "", "kamera": "", "steckdose": ""},
-    "cockpit": {"port": 8740},
+    "cockpit": {"port": 8740, "cache_gb": 8},
+    "ablage": {"ordner": "", "ab_mb": 100, "cache": ""},
     "druckschlange": {"port": 8742},
     "dienste": {"ordner": [], "netze": []},
     "render": {"browser": ""},
@@ -138,7 +139,8 @@ def steckdose():
 
 def ordner():
     """Ordner, aus denen die Dienste Dateien annehmen: immer der Hauptordner, dazu dienste.ordner."""
-    return [WURZEL] + [Path(o).expanduser().resolve() for o in E["dienste"]["ordner"]]
+    return [WURZEL] + [Path(o).expanduser().resolve() for o in E["dienste"]["ordner"]] \
+        + ([ablage().resolve()] if ablage() else [])
 
 
 def im_ordner(pfad):
@@ -160,6 +162,27 @@ def temp():
     return Path(tempfile.gettempdir())
 
 
+def ablage():
+    """Ordner für große Ausgaben außerhalb der Cloud-Synchronisation (ablage.ordner). Leer: keiner, alles bleibt im Projekt."""
+    o = E["ablage"]["ordner"]
+    return Path(o).expanduser() if o else None
+
+
+def ablage_ab():
+    """Ab dieser Größe (Byte) kommt eine Ausgabe in die Ablage."""
+    return float(E["ablage"]["ab_mb"]) * 1e6
+
+
+def cache():
+    """Zwischenspeicher (umgewandelte Netze): ablage.cache, sonst der Cache-Ordner des Benutzers."""
+    o = E["ablage"]["cache"]
+    if o:
+        return Path(o).expanduser()
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Caches" / "cad-cockpit"
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "cad-cockpit"
+
+
 if __name__ == "__main__":
     def versuch(f):
         try:
@@ -172,3 +195,5 @@ if __name__ == "__main__":
     print("Profile: ", versuch(profile))
     print("Browser: ", versuch(browser))
     print("Drucker: ", moonraker() or "– keiner eingestellt (Druckschlange zeigt nur die Liste)")
+    print("Ablage:  ", ablage() if ablage() else "– keine (große Ausgaben bleiben im Projekt)")
+    print("Cache:   ", cache())

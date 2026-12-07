@@ -12,6 +12,7 @@ import argparse, glob, json, os, re, subprocess, sys, tempfile, zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import einstellungen as ein
+from ablage import auslagern
 
 ES = ein.E["slicer"]
 DRUCKER = ES["drucker"]
@@ -182,6 +183,8 @@ def main():
         fach_setzen(ziel, a.fach)
     k = kennzahlen(ziel)
     k["fach"] = a.fach
+    if auslagern(ziel):
+        k["ablage"] = str(ein.ablage())      # groß: liegt dort, im Projekt ein Verweis
     print(os.path.relpath(ziel))
     for schl, wert in k.items():
         print(f"  {schl}: {wert}")

@@ -16,8 +16,13 @@ Drucker (Moonraker), Kamera, Steckdose, Port und erlaubte Netze: einstellungen.t
     POST /api/fach/<id>     {"3": 1}  Platte aus einem anderen Fach drucken (schreibt die eingereihte Kopie um)
     POST /api/hoch/<id>     eine Stelle nach vorn
     POST /api/entfernen/<id>
+    POST /api/nochmal/<id>  eine gedruckte, abgebrochene oder entfernte Platte noch einmal einreihen (aus der Quelle im Projekt,
+                            Fach wie geschnitten; auch mehrfach, z. B. dieselbe Platte in mehreren Farben)
     POST /api/faecher       {"3": {"name": "…", "farbe": "#…"}}
     POST /api/notaus        laufenden Druck anhalten und Düsenheizung aus (Knopf in der Seite)
+    POST /api/trocknen      {"temp": 45, "stunden": 6}  Filament in der Box trocknen, Licht aus (Makro aus klipper/trocknen.cfg);
+                            schaltet den Drucker ein, wenn er aus ist; nicht während eines Drucks oder Starts
+    POST /api/trocknen/stopp  Trocknung beenden
 
 Die Druckaufsicht (aufsicht.py) beobachtet jeden laufenden Druck, auch direkt gestartete, meldet Auffälligkeiten
 und hält bei klarem Blob-Verdacht selbst an (Not-Aus, abschaltbar in daten/aufsicht.json).
@@ -33,6 +38,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import einstellungen as ein
 import aufsicht
+from ablage import auslagern, loeschen   # große Kopien außerhalb der Cloud-Synchronisation (ablage.ordner)
 
 HIER = pathlib.Path(__file__).resolve().parent
 DATEN = HIER / "daten"
@@ -42,6 +48,8 @@ PORT = int(ein.E["druckschlange"]["port"])
 MOONRAKER = ein.moonraker()      # leer = kein Drucker eingestellt
 KAMERA = ein.kamera()
 DOSE = ein.steckdose()
+TROCKNEN = DATEN / "trocknen.json"   # Ende der laufenden Trocknung, nur für die Anzeige
+BOX_HEIZUNG, BOX_FUEHLER, TROCKEN_MAKRO = "heater_generic heater_box1", "aht20_f heater_box1", "gcode_macro TROCKNEN_LEISE"
 SPERRE = threading.RLock()          # schlange.json
 STARTSPERRE = threading.Lock()      # ein Start zur Zeit
 OFFEN = ("wartet", "startet", "druckt")
@@ -232,8 +240,9 @@ def fach_umstellen(e, zuordnung):
     if pruef != neu_faecher:
         neu.unlink()
         raise ValueError(f"Umstellung ergibt Fächer {pruef} statt {neu_faecher} – nichts geändert")
-    alt.unlink()
+    loeschen(alt)
     neu.rename(DATEN / e["id"] / name)
+    auslagern(DATEN / e["id"] / name)
     fa = faecher()
 
     def setzen(x):
@@ -281,7 +290,15 @@ def drucker(frisch=False):
         z["klipper"] = info.get("klippy_state")
         if z["klipper"] == "ready":
             q = "print_stats&virtual_sdcard&extruder&heater_bed&" + "&".join(f"box_stepper%20slot{i}" for i in range(4)) + "&save_variables"
+            q += "&" + "&".join(urllib.parse.quote(o) for o in (BOX_HEIZUNG, BOX_FUEHLER, TROCKEN_MAKRO))
             s = holen(f"{MOONRAKER}/printer/objects/query?{q}", 4)["result"]["status"]
+            if BOX_HEIZUNG in s:
+                hz, fu = s[BOX_HEIZUNG], s.get(BOX_FUEHLER) or {}
+                z["box"] = {"temp": round(hz.get("temperature", 0)), "ziel": round(hz.get("target", 0)),
+                            "feuchte": fu.get("humidity"), "makro": TROCKEN_MAKRO in s, "ende": None}
+                TROCKNEN_STAND["makro_bekannt"] = z["box"]["makro"]
+                if z["box"]["ziel"] > 0 and TROCKNEN.exists():
+                    z["box"]["ende"] = json.loads(TROCKNEN.read_text(encoding="utf-8")).get("ende")
             ps = s.get("print_stats", {})
             z.update(zustand=ps.get("state"), datei=ps.get("filename"), meldung=ps.get("message"),
                      dauer=ps.get("print_duration"), schicht=(ps.get("info") or {}).get("current_layer"),
@@ -343,7 +360,7 @@ def bereit(e, z=None):
     return {"sperren": sperren, "hinweise": hinweise, "noetig": noetig}
 
 
-def warte_auf_klipper(eid, frist=300):
+def warte_auf_klipper(eid, frist=300, protokoll=None):
     """Dose an, falls aus; Fall „Auto-Aus fährt gerade herunter“: Dose geht danach aus, dann wieder an."""
     if not MOONRAKER:
         raise RuntimeError("Kein Drucker eingestellt (drucker.moonraker in einstellungen.toml)")
@@ -357,7 +374,7 @@ def warte_auf_klipper(eid, frist=300):
                 raise RuntimeError("Dose geht nach dem Einschalten wieder aus")
             holen(f"{DOSE}/Switch.Set?id=0&on=true", 5)
             eingeschaltet += 1
-            schritt(eid, "Drucker war aus – Dose eingeschaltet, warte auf Klipper")
+            (protokoll or (lambda t: schritt(eid, t)))("Drucker war aus – Dose eingeschaltet, warte auf Klipper")
         time.sleep(5)
     raise RuntimeError(f"Klipper nach {frist // 60} min nicht bereit")
 
@@ -382,6 +399,10 @@ def starten(eid):
         if b["sperren"]:
             raise RuntimeError("; ".join(b["sperren"]))
         schritt(eid, "Klipper bereit, Fächer " + ", ".join(map(str, e["faecher"])) + " belegt")
+        try:   # TROCKNEN_LEISE schaltet das Licht aus; für Druck und Kamerabild der Aufsicht wieder an (7.12.)
+            gcode("SET_PIN PIN=caselight VALUE=1")
+        except (TimeoutError, OSError, RuntimeError) as ex:
+            schritt(eid, f"Licht nicht eingeschaltet ({ex})")
         hochladen(DATEN / eid / e["name"], e["name"])
         schritt(eid, f"hochgeladen als {e['name']}")
         hochgeladen = time.time()
@@ -410,6 +431,32 @@ def starten(eid):
         melden(f"Druckschlange: Start von {eid} ({e['titel']}) abgebrochen – {ex}")
     finally:
         STARTSPERRE.release()
+
+
+def gcode(skript, timeout=20):
+    return holen(f"{MOONRAKER}/printer/gcode/script?script={urllib.parse.quote(skript, safe='')}", timeout, b"", "POST")
+
+
+TROCKNEN_STAND = {"laeuft": False, "fehler": None, "makro_bekannt": False}
+
+
+def trocknen(temp, stunden):
+    """Im Hintergrund: Drucker ein, auf Klipper warten, Makro starten. Fehler stehen danach in TROCKNEN_STAND."""
+    try:
+        z = warte_auf_klipper(None, protokoll=lambda t: print("Trocknen:", t, flush=True))
+        if z.get("zustand") in ("printing", "paused"):
+            raise RuntimeError("Drucker druckt inzwischen")
+        if not (z.get("box") or {}).get("makro"):
+            raise RuntimeError("Makro TROCKNEN_LEISE fehlt am Drucker (klipper/trocknen.cfg einbinden)")
+        gcode(f"TROCKNEN_LEISE TEMP={temp:g} STUNDEN={stunden:g}")
+        ende = (datetime.datetime.now() + datetime.timedelta(hours=stunden)).isoformat(timespec="minutes")
+        TROCKNEN.write_text(json.dumps({"temp": temp, "stunden": stunden, "ende": ende}), encoding="utf-8")
+        _cache["zeit"] = 0
+    except Exception as ex:
+        TROCKNEN_STAND["fehler"] = str(ex)
+        melden(f"Druckschlange: Trocknen nicht gestartet – {ex}")
+    finally:
+        TROCKNEN_STAND["laeuft"] = False
 
 
 def melden(text):
@@ -458,7 +505,7 @@ def waechter():
                 schritt(e["id"], f"Ende: {job['status']} nach {dauer(job.get('print_duration'))}")
                 kopie = DATEN / e["id"] / e["name"]
                 if fertig and kopie.exists():
-                    kopie.unlink()             # G-Code liegt im Projekt und am Drucker; Bild und Daten bleiben
+                    loeschen(kopie)            # G-Code liegt im Projekt und am Drucker; Bild und Daten bleiben
                 pausiert_gemeldet.discard(e["name"])
                 nxt = next((x for x in lesen()["eintraege"] if x["status"] == "wartet"), None)
                 weiter = (f" Nächste: {nxt['id']} {nxt['titel']} (Fach {', '.join(map(str, nxt['faecher']))}, {dauer(nxt.get('zeit_s'))})."
@@ -471,7 +518,8 @@ def waechter():
 
 # ---------- Einreihen ----------
 
-def einreihen(a):
+def einreihen(a, zusaetzlich=False):
+    """zusaetzlich: immer ein neuer Eintrag, auch wenn dieselbe Quelle schon wartet (für „Nochmal“)."""
     q = pathlib.Path(str(a.get("quelle", ""))).expanduser().resolve()
     if not q.is_file() or not q.name.endswith(".gcode.3mf"):
         raise ValueError(f"quelle muss eine vorhandene .gcode.3mf sein: {q}")
@@ -484,7 +532,7 @@ def einreihen(a):
     box_sig = {str(f): fa.get(str(f), {}).get("sig") for f in k["faecher"]}
     with SPERRE:
         d = lesen()
-        alt = next((e for e in d["eintraege"] if e["status"] == "wartet" and e["quelle"] == str(q)), None)
+        alt = None if zusaetzlich else next((e for e in d["eintraege"] if e["status"] == "wartet" and e["quelle"] == str(q)), None)
         if alt:
             eid = alt["id"]
         else:
@@ -493,8 +541,9 @@ def einreihen(a):
         ordner = DATEN / eid
         ordner.mkdir(parents=True, exist_ok=True)
         for f in ordner.glob("*.gcode.3mf"):
-            f.unlink()
+            loeschen(f)
         shutil.copy2(q, ordner / q.name)
+        auslagern(ordner / q.name)
         if bild:
             (ordner / "platte.png").write_bytes(bild)
         e = {"id": eid, "name": q.name, "titel": a.get("titel") or q.name.removesuffix(".gcode.3mf"),
@@ -506,7 +555,7 @@ def einreihen(a):
             e["schritte"] = alt.get("schritte", []) + [{"zeit": jetzt(), "text": "neu eingereiht (ersetzt)"}]
             d["eintraege"][d["eintraege"].index(alt)] = e
         else:
-            e["schritte"] = [{"zeit": jetzt(), "text": f"eingereiht{' von ' + e['von'] if e['von'] else ''}"}]
+            e["schritte"] = [{"zeit": jetzt(), "text": a.get("schritt") or f"eingereiht{' von ' + e['von'] if e['von'] else ''}"}]
             d["eintraege"].append(e)
         schreiben(d)
     return e
@@ -574,7 +623,7 @@ class Bedienung(BaseHTTPRequestHandler):
             schlange = [dict(e, bereit=bereit(e, z)) for e in d["eintraege"] if e["status"] in OFFEN]
             verlauf = [e for e in d["eintraege"] if e["status"] not in OFFEN][-12:][::-1]
             return self.antwort(200, {"drucker": z, "faecher": faecher(), "schlange": schlange, "verlauf": verlauf,
-                                      "aufsicht": aufsicht.STAND})
+                                      "aufsicht": aufsicht.STAND, "trocknen": TROCKNEN_STAND})
         if pfad == "/kamera":
             try:
                 with urllib.request.urlopen(KAMERA, timeout=5) as r:
@@ -607,6 +656,23 @@ class Bedienung(BaseHTTPRequestHandler):
                 aufsicht.notaus()
                 melden(f"Not-Aus von Hand: {z.get('datei')} angehalten, Düsenheizung aus.")
                 return self.antwort(200, {"ok": True})
+            if pfad == "/api/trocknen":
+                temp, stunden = float(a.get("temp", 45)), float(a.get("stunden", 6))
+                if not (30 <= temp <= 55 and 0 < stunden <= 12):
+                    raise ValueError("Temperatur 30–55 °C, Dauer bis 12 h")
+                z = drucker(frisch=True)
+                if z.get("zustand") in ("printing", "paused") or STARTSPERRE.locked() or TROCKNEN_STAND["laeuft"]:
+                    return self.antwort(409, {"fehler": "Drucker ist beschäftigt (Druck oder Start läuft)"})
+                if z.get("klipper") == "ready" and not (z.get("box") or {}).get("makro"):
+                    return self.antwort(409, {"fehler": "Makro TROCKNEN_LEISE fehlt am Drucker (klipper/trocknen.cfg einbinden)"})
+                TROCKNEN_STAND.update(laeuft=True, fehler=None)
+                threading.Thread(target=trocknen, args=(temp, stunden), daemon=True).start()
+                return self.antwort(200, {"ok": True})
+            if pfad == "/api/trocknen/stopp":
+                gcode("TROCKNEN_STOPP")
+                TROCKNEN.unlink(missing_ok=True)
+                _cache["zeit"] = 0
+                return self.antwort(200, {"ok": True})
             if pfad == "/api/faecher":
                 hand = json.loads(FAECHER.read_text(encoding="utf-8")) if FAECHER.exists() else {}
                 fa = faecher()
@@ -623,6 +689,19 @@ class Bedienung(BaseHTTPRequestHandler):
                     return self.antwort(409, {"fehler": f"Eintrag ist {e['status']}"})
                 with SPERRE:
                     return self.antwort(200, fach_umstellen(e, a))
+            m = re.fullmatch(r"/api/nochmal/(P-\d+)", pfad)
+            if m and eintrag(m.group(1)):
+                e = eintrag(m.group(1))
+                if e["status"] in OFFEN:
+                    return self.antwort(409, {"fehler": f"Eintrag ist {e['status']}"})
+                if not pathlib.Path(e["quelle"]).is_file():
+                    return self.antwort(409, {"fehler": "Quelle gibt es nicht mehr – neu schneiden und einreihen"})
+                geaendert = sha(pathlib.Path(e["quelle"])) != e.get("sha")
+                neu = einreihen({"quelle": e["quelle"], "titel": e["titel"], "notiz": e.get("notiz", ""), "von": e.get("von", ""),
+                                 "projekt": e.get("projekt"),
+                                 "schritt": f"noch einmal eingereiht (wie {e['id']}" + (", Quelle inzwischen neu geschnitten)" if geaendert else ")")},
+                                zusaetzlich=True)
+                return self.antwort(200, neu)
             m = re.fullmatch(r"/api/(probe|start|hoch|entfernen)/(P-\d+)", pfad)
             if not m or not eintrag(m.group(2)):
                 return self.antwort(404, {"fehler": "nicht gefunden"})
@@ -634,7 +713,7 @@ class Bedienung(BaseHTTPRequestHandler):
                 plan = []
                 if not z.get("erreichbar"):
                     plan.append("Dose einschalten" if z.get("dose") is False else "warten, bis Moonraker antwortet")
-                plan += ["auf Klipper warten", f"Fächer {e['faecher']} prüfen", f"{e['name']} hochladen ({(DATEN / eid / e['name']).stat().st_size // 1024} kB)",
+                plan += ["auf Klipper warten", f"Fächer {e['faecher']} prüfen", "Licht an", f"{e['name']} hochladen ({(DATEN / eid / e['name']).stat().st_size // 1024} kB)",
                          "Druck starten", "prüfen, dass er druckt"]
                 return self.antwort(200, {"id": eid, "drucker": z, **b, "wuerde": plan})
             if art == "start":
@@ -665,7 +744,7 @@ class Bedienung(BaseHTTPRequestHandler):
                     return self.antwort(409, {"fehler": f"Eintrag ist {e['status']}"})
                 aendern(eid, lambda x: x.update(status="entfernt", beendet=jetzt()))
                 for f in (DATEN / eid).glob("*.gcode.3mf"):
-                    f.unlink()
+                    loeschen(f)
                 return self.antwort(200, {"ok": True})
         except ValueError as ex:
             return self.antwort(400, {"fehler": str(ex)})

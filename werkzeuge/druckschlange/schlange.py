@@ -47,7 +47,7 @@ def main():
     n.add_argument("--projekt")
     n.add_argument("--filament", action="append", default=[], metavar='FACH="Name"')
     u.add_parser("liste")
-    for b in ("probe", "entfernen"):
+    for b in ("probe", "entfernen", "nochmal"):
         u.add_parser(b).add_argument("id")
     a = p.parse_args()
     if a.befehl == "neu":
@@ -72,6 +72,8 @@ def main():
     elif a.befehl == "probe":
         r = rufen(f"/api/probe/{a.id}", {})
         print(json.dumps({k: r[k] for k in ("sperren", "hinweise", "noetig", "wuerde")}, ensure_ascii=False, indent=1))
+    elif a.befehl == "nochmal":
+        print(zeile(rufen(f"/api/nochmal/{a.id}", {})))
     else:
         rufen(f"/api/entfernen/{a.id}", {})
         print(a.id, "entfernt")

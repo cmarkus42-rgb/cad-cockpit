@@ -10,21 +10,23 @@ Läuft als Faden im Dienst der Druckschlange (dienst.py) und schreibt je Druck e
 Signal (Stufe 2, ohne Kamera-Modell): die Heizleistung der Düse. Ein Klumpen am Heizblock ändert, wie viel Wärme
 der Block abgibt. In welche Richtung, ist nicht belegt (mehr Masse und Fläche → mehr; Dämmung → weniger), darum
 werden beide Richtungen gemeldet. Die Leistung hängt vom Durchsatz und vom Lüfter ab; nach der Lernphase
-(ab Schicht 3, 8 min Daten) wird  Leistung ≈ a + b·Extrudergeschwindigkeit + c·Lüfter  angepasst und nur die
-Abweichung davon beobachtet (gleitender Median über 3 min).
+(ab Schicht 2, 8 min Daten) wird  Leistung ≈ a + b·Extrudergeschwindigkeit + c·Lüfter  angepasst und nur die
+Abweichung davon beobachtet (gleitender Median über 3 min). σ ist die Streuung dieses Medians, nicht der
+Einzelwerte: die Leistung taktet stark (Einzelwerte 0,1 … 0,45), der Median über 36 Proben schwankt nur um
+σ_einzel · 1,25 / √36 (erster echter Druck 06.12.2026: σ_einzel 0,33 → σ 0,06; über den ganzen Druck driftete der Median bis +0,20).
 
 Stufen:
     Meldung  – Abweichung > max(5 σ, 0,10) seit 3 min, oder Düse > 6 °C unter dem Ziel seit 45 s
                → coop melden mit Bild (einmal, wieder scharf nach 10 min ruhig)
     Not-Aus  – Düse > 12 °C unter dem Ziel seit 60 s, oder Heizung ≥ 97 % seit 90 s,
-               oder Abweichung nach oben > max(10 σ, 0,25) seit 5 min
+               oder Abweichung nach oben > max(8 σ, 0,25) seit 5 min
                → Druck anhalten (PAUSE), Düsenheizung aus, melden.
                Schalter: daten/aufsicht.json {"notaus": true|false}. Fortsetzen: erst Düse heizen, dann in Fluidd fortsetzen.
 
 Die Schwellen sind geschätzt, nicht an echten Blobs geeicht. Die Protokolle dienen zum Nacheichen:
     uv run werkzeuge/druckschlange/aufsicht.py auswerten daten/aufsicht/<ordner>/werte.jsonl
 """
-import json, pathlib, re, statistics, sys, time, urllib.parse, urllib.request
+import json, pathlib, re, shutil, statistics, subprocess, sys, time, urllib.parse, urllib.request
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import einstellungen as ein
 
@@ -36,9 +38,10 @@ KAMERA = ein.kamera()
 
 TAKT = 5                 # s
 LERN_N = 96              # Proben für die Anpassung (8 min)
+LERN_AB_SCHICHT = 2      # ab Schicht 2 läuft der Bauteillüfter; in Schicht 1 gelernt fehlt er im Modell (06.12.: Drift bis +0,24)
 FENSTER = 36             # 3 min Median
 MELD_SIGMA, MELD_MIN = 5, 0.10
-NOT_SIGMA, NOT_MIN, NOT_DAUER = 10, 0.25, 60      # 60 Proben = 5 min
+NOT_SIGMA, NOT_MIN, NOT_DAUER = 8, 0.25, 60       # 60 Proben = 5 min
 UNTER_MELD, UNTER_MELD_S = 6, 45
 UNTER_NOT, UNTER_NOT_S = 12, 60
 VOLL, VOLL_S = 0.97, 90
@@ -78,7 +81,8 @@ def anpassen(proben):
         k[i] = (r[i] - sum(A[i][j] * k[j] for j in range(i + 1, 3))) / A[i][i]
     res = [yy - (k[0] + k[1] * x[1] + k[2] * x[2]) for x, yy in zip(X, y)]
     med = statistics.median(res)
-    sigma = max(1.4826 * statistics.median(abs(e - med) for e in res), 0.02)
+    sigma_einzel = 1.4826 * statistics.median(abs(e - med) for e in res)
+    sigma = max(sigma_einzel * 1.2533 / FENSTER ** 0.5, 0.02)   # Streuung des Medians über FENSTER Proben
     return k[0], k[1], k[2], sigma
 
 
@@ -104,7 +108,7 @@ class Lauf:
         unter = s["ziel"] - s["T"] if aktiv else 0
         stabil = aktiv and abs(unter) < 3
         if self.modell is None:
-            if stabil and (s.get("schicht") or 0) >= 3:
+            if stabil and (s.get("schicht") or 0) >= LERN_AB_SCHICHT:
                 self.lern.append(s)
                 if len(self.lern) >= LERN_N:
                     self.modell = anpassen(self.lern)
@@ -161,6 +165,23 @@ def bild(ordner, name):
         return None
 
 
+def gegenprobe():
+    """Erreicht curl den Drucker, obwohl Python ihn nicht erreicht? Dann ist die Aufsicht blind: meist fehlt diesem
+    Python unter macOS die Freigabe „Lokales Netzwerk“ (06.12.2026: 3.12 gesperrt, 3.15 frei; curl ist immer frei)."""
+    curl = shutil.which("curl")
+    if not curl:
+        return False
+    try:
+        r = subprocess.run([curl, "-s", "-o", "/dev/null", "-w", "%{http_code}", "-m", "3", f"{MOONRAKER}/server/info"],
+                           capture_output=True, text=True, timeout=6)
+        return r.stdout.strip() == "200"
+    except Exception:
+        return False
+
+
+BLIND_NACH, BLIND_PRUEF_S = 3, 60        # nach 3 Fehlschlägen (15 s), Gegenprobe höchstens einmal je Minute
+
+
 def notaus():
     holen(f"{MOONRAKER}/printer/print/pause", 15, b"")
     holen(f"{MOONRAKER}/printer/gcode/script?script=M104%20S0", 15, b"")
@@ -171,6 +192,7 @@ def aufsicht(melden):
     if not MOONRAKER:
         return
     lauf, ordner, datei, letztes_bild, luefter = None, None, None, 0, None
+    fehl, letzte_probe, blind_gemeldet = 0, 0, False
     while True:
         time.sleep(TAKT)
         try:
@@ -178,9 +200,27 @@ def aufsicht(melden):
                 luefter = objekte() or ""
             q = "print_stats&extruder&motion_report" + (f"&{urllib.parse.quote(luefter)}" if luefter else "")
             st = holen(f"{MOONRAKER}/printer/objects/query?{q}")["result"]["status"]
-        except Exception:
+        except Exception as e:
             luefter = None if lauf is None else luefter
+            fehl += 1
+            if fehl >= BLIND_NACH and time.time() - letzte_probe > BLIND_PRUEF_S:
+                letzte_probe = time.time()
+                if gegenprobe():
+                    STAND.update(aktiv=False, blind=f"Drucker antwortet, die Aufsicht erreicht ihn aber nicht ({e}). "
+                                 f"Python braucht die Freigabe „Lokales Netzwerk“: {sys.executable}")
+                    if not blind_gemeldet:
+                        blind_gemeldet = True
+                        melden("Druckaufsicht BLIND: Der Drucker antwortet, aber der Dienst der Druckschlange erreicht ihn "
+                               f"nicht – Drucke laufen unbewacht. Vermutlich fehlt diesem Python die Freigabe "
+                               f"„Lokales Netzwerk“: {sys.executable}")
+                else:
+                    STAND.pop("blind", None)      # Drucker wirklich aus: kein Fehler
             continue
+        if fehl or STAND.get("blind"):
+            if blind_gemeldet:
+                melden("Druckaufsicht sieht den Drucker wieder.")
+            fehl, blind_gemeldet = 0, False
+            STAND.pop("blind", None)
         ps, ex = st.get("print_stats", {}), st.get("extruder", {})
         if ps.get("state") != "printing":
             if ps.get("state") != "paused":

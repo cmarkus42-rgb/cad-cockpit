@@ -68,7 +68,12 @@ def main():
     ap.add_argument("--claude", action="store_true")
     ap.add_argument("--groesse", default="900x760")
     ap.add_argument("--kein-bogen", action="store_true")
+    ap.add_argument("--kamera", help='JSON wie in einer Rückmeldung: {"position":[…],"target":[…]}')
+    ap.add_argument("--port", type=int, help="anderer Cockpit-Server (Vorgabe: einstellungen.toml)")
     a = ap.parse_args()
+    if a.port:
+        global PORT
+        PORT = a.port
     b, h = map(int, a.groesse.split("x"))
     srv = sorge_fuer_server()
     aus = WURZEL / "projekte" / a.projekt / "cockpit" / "renders"
@@ -81,6 +86,7 @@ def main():
         if a.schnitt: basis["schnitt"] = a.schnitt
         if a.vergleich: basis.update(vergleich=a.vergleich, art=a.art)
         if a.ortho: basis["ortho"] = 1
+        if a.kamera: basis["kamera"] = a.kamera
         if a.feedback or a.claude:
             p = dict(basis, **({"feedback": a.feedback} if a.feedback else {"claude": 1}))
             ziel = aus / f"{a.feedback or 'claude-ansicht'}.png"
@@ -90,7 +96,7 @@ def main():
                 for ans in a.ansichten.split(","):
                     tag = "-".join(x for x in [a.version or "neu", ans, modus, a.schnitt and "schnitt" + a.schnitt.replace(":", ""),
                                                a.vergleich and "vs-" + a.vergleich] if x)
-                    ziel = aus / f"{tag}.png"
+                    ziel = aus / f"{tag.replace("/", "-")}.png"
                     aufnahme(dict(basis, ansicht=ans, modus=modus), ziel, b * (2 if a.vergleich and a.art == "neben" else 1), h)
                     bilder.append(ziel)
     finally:
@@ -106,7 +112,7 @@ def main():
             bogen = Image.new("RGB", (W * sp, H * zl), (23, 23, 26))
             for i, im in enumerate(ims):
                 bogen.paste(im, ((i % sp) * W, (i // sp) * H))
-            ziel = aus / f"bogen-{a.version or 'neu'}-{a.modus.replace(',', '+')}.png"
+            ziel = aus / f"bogen-{(a.version or "neu").replace("/", "-")}-{a.modus.replace(',', '+')}.png"
             bogen.save(ziel); print(ziel)
         except ImportError:
             pass
